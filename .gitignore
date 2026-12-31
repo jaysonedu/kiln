@@ -31,6 +31,10 @@ htmlcov/
 .env.*
 !.env.example
 
+# Generated data splits and local stats
+data/processed/
+artifacts/*.json
+
 # Training artifacts
 checkpoints/
 outputs/
