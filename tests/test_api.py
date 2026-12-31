@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-from kiln.serve import build_stub_app
+from kiln.serve import build_stub_app, create_app
 
 
 def test_index_serves_workshop_ui() -> None:
@@ -20,6 +20,35 @@ def test_health_endpoint() -> None:
     payload = response.json()
     assert payload["status"] == "ok"
     assert payload["adapter_loaded"] is True
+    assert payload["ready"] is True
+
+
+def test_ready_is_unavailable_without_a_generator() -> None:
+    client = TestClient(create_app(None))
+    response = client.get("/ready")
+    assert response.status_code == 503
+
+
+def test_ready_and_metrics_endpoints() -> None:
+    client = TestClient(build_stub_app())
+    ready = client.get("/ready")
+    assert ready.status_code == 200
+    assert ready.json()["ready"] is True
+    before = client.get("/metrics").json()
+    generated = client.post(
+        "/generate",
+        json={"prompt": "What is LoRA?", "variant": "base", "stream": False, "stop": []},
+    )
+    assert generated.status_code == 200
+    payload = generated.json()
+    assert payload["request_id"]
+    assert payload["latency_ms"] >= 0
+    assert payload["completion_tokens"] > 0
+    assert generated.headers["x-request-id"] == payload["request_id"]
+    after = client.get("/metrics").json()
+    assert after["generate_calls"] == before["generate_calls"] + 1
+    assert after["last_request_id"] == payload["request_id"]
+    assert after["generator_loaded"] is True
 
 
 def test_generate_returns_stub_text() -> None:
@@ -49,7 +78,9 @@ def test_generate_stream_yields_chunks() -> None:
         json={"prompt": "What is LoRA?", "variant": "adapter", "stream": True},
     ) as response:
         assert response.status_code == 200
+        request_id = response.headers.get("x-request-id")
         body = "".join(response.iter_text())
+    assert request_id
     assert "[adapter]" in body
     assert "LoRA" in body
 

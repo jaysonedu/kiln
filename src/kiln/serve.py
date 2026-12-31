@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal
+import time
+import uuid
+from typing import Any, Iterator, Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -22,6 +24,28 @@ from kiln.paths import REPO_ROOT
 from kiln.prompts import EVAL_PROMPTS
 
 UI_DIR = REPO_ROOT / "ui"
+
+
+class ServeStats:
+    def __init__(self) -> None:
+        self.started_at = time.time()
+        self.requests = 0
+        self.errors = 0
+        self.generate_calls = 0
+        self.stream_calls = 0
+        self.last_latency_ms: float | None = None
+        self.last_request_id: str | None = None
+
+    def snapshot(self) -> dict[str, Any]:
+        return {
+            "uptime_s": round(time.time() - self.started_at, 3),
+            "requests": self.requests,
+            "errors": self.errors,
+            "generate_calls": self.generate_calls,
+            "stream_calls": self.stream_calls,
+            "last_latency_ms": self.last_latency_ms,
+            "last_request_id": self.last_request_id,
+        }
 
 
 class GenerateBody(BaseModel):
@@ -42,6 +66,15 @@ class GenerateBody(BaseModel):
 def create_app(generator: Any | None = None) -> FastAPI:
     app = FastAPI(title="kiln", version="0.1.0")
     app.state.generator = generator
+    app.state.stats = ServeStats()
+
+    @app.middleware("http")
+    async def count_requests(request: Request, call_next):
+        app.state.stats.requests += 1
+        response = await call_next(request)
+        if response.status_code >= 400:
+            app.state.stats.errors += 1
+        return response
 
     if UI_DIR.is_dir():
         app.mount("/ui", StaticFiles(directory=UI_DIR), name="ui")
@@ -53,15 +86,37 @@ def create_app(generator: Any | None = None) -> FastAPI:
     @app.get("/health")
     def health() -> dict[str, Any]:
         engine = _engine(app)
-        return engine.health()
+        payload = engine.health()
+        payload["ready"] = True
+        return payload
+
+    @app.get("/ready")
+    def ready() -> dict[str, Any]:
+        if app.state.generator is None:
+            raise HTTPException(status_code=503, detail="generator is not loaded")
+        return {"ready": True, "status": "ok"}
+
+    @app.get("/metrics")
+    def metrics() -> dict[str, Any]:
+        engine_loaded = app.state.generator is not None
+        payload = app.state.stats.snapshot()
+        payload["generator_loaded"] = engine_loaded
+        if engine_loaded:
+            health_payload = app.state.generator.health()
+            payload["model_name"] = health_payload.get("model_name")
+            payload["adapter_loaded"] = health_payload.get("adapter_loaded")
+            payload["device"] = health_payload.get("device")
+        return payload
 
     @app.get("/prompts")
     def prompts() -> dict[str, Any]:
         return {"prompts": list(EVAL_PROMPTS)}
 
     @app.post("/generate")
-    def generate(body: GenerateBody):
+    def generate(body: GenerateBody, response: Response):
         engine = _engine(app)
+        request_id = uuid.uuid4().hex[:12]
+        started = time.perf_counter()
         request = GenerationRequest(
             prompt=body.prompt,
             max_tokens=body.max_tokens,
@@ -77,10 +132,22 @@ def create_app(generator: Any | None = None) -> FastAPI:
         )
         try:
             if body.stream:
-                return StreamingResponse(engine.stream(request), media_type="text/plain; charset=utf-8")
+                app.state.stats.stream_calls += 1
+                app.state.stats.generate_calls += 1
+                stream = _timed_stream(engine.stream(request), app.state.stats, request_id, started)
+                return StreamingResponse(
+                    stream,
+                    media_type="text/plain; charset=utf-8",
+                    headers={"X-Request-Id": request_id},
+                )
             text = engine.generate(request)
         except (RuntimeError, ValueError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+        latency_ms = round((time.perf_counter() - started) * 1000, 3)
+        app.state.stats.generate_calls += 1
+        app.state.stats.last_latency_ms = latency_ms
+        app.state.stats.last_request_id = request_id
+        response.headers["X-Request-Id"] = request_id
         return {
             "prompt": body.prompt,
             "variant": body.variant,
@@ -94,9 +161,25 @@ def create_app(generator: Any | None = None) -> FastAPI:
             "seed": request.seed,
             "no_repeat_ngram_size": request.no_repeat_ngram_size,
             "min_tokens": request.min_tokens,
+            "request_id": request_id,
+            "latency_ms": latency_ms,
+            "completion_tokens": len(text.split()),
         }
 
     return app
+
+
+def _timed_stream(
+    pieces: Iterator[str],
+    stats: ServeStats,
+    request_id: str,
+    started: float,
+) -> Iterator[str]:
+    try:
+        yield from pieces
+    finally:
+        stats.last_latency_ms = round((time.perf_counter() - started) * 1000, 3)
+        stats.last_request_id = request_id
 
 
 def _engine(app: FastAPI) -> Any:

@@ -95,6 +95,8 @@ python -m kiln generate --config configs/demo.yaml --prompt "Explain what a hash
 ## API
 
 - `GET /health` reports model name, device, and whether an adapter loaded.
+- `GET /ready` reports whether a generator is loaded.
+- `GET /metrics` reports request counts, generate calls, last latency, and the last request id.
 - `GET /prompts` returns the fixed eval suite used by the workshop chips.
 - `POST /generate` accepts `prompt`, `max_tokens`, `min_tokens`, `temperature`, `top_k`, `top_p`, `repetition_penalty`, `no_repeat_ngram_size`, `seed`, `stop`, `variant` (`base` or `adapter`), and `stream`.
 
@@ -156,7 +158,7 @@ Smoke train (`configs/smoke.yaml`, tiny-gpt2, 8 steps) is for tests and first-ru
 - LoRA trains a small set of adapter weights instead of the full backbone. The demo config evaluates validation loss every 40 steps and writes `loss_history.json` beside the adapter. `python -m kiln runs` reprints that summary.
 - The instruction set is original, bundled under `data/`, and written in a concise study-tutor voice. `inspect` checks duplicates and length before `prepare`. Dataset card: [data/CARD.md](data/CARD.md).
 - Evaluation reports validation loss and perplexity for the base model and the adapter, plus a fixed prompt suite with side-by-side generations, reference-free text metrics, and held-out overlap against gold answers (exact match, token F1, LCS F1).
-- Serving exposes `GET /health`, `GET /prompts`, and `POST /generate` for the base model and the adapter.
+- Serving exposes `GET /health`, `GET /ready`, `GET /metrics`, `GET /prompts`, and `POST /generate` for the base model and the adapter. Non-stream generate responses include `request_id`, `latency_ms`, and `completion_tokens`.
 - The workshop UI fires the same prompt at both chambers, streams tokens as they arrive, and shows the decode settings plus live distinct-1 and repetition for each completion.
 
 Details: [docs/design.md](docs/design.md).
