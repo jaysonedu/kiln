@@ -9,7 +9,16 @@ It is not a claim that the adapted model is a useful tutor.
 - Base validation loss: 4.54678
 - Adapter validation loss: 4.163233
 - Adapter minus base: -0.383547
-- Decoding: max_new_tokens=48, temperature=0.0
+- Decoding: max_new_tokens=48, temperature=0.0, top_p=1.0, repetition_penalty=1.2, stop='### Instruction:', '\n\n'
+
+## Generation metrics
+
+Whitespace-token scores averaged over the prompt suite. Distinct-n is unique n-grams divided by n-gram count. Repetition rate is the share of tokens that already appeared earlier in the same completion.
+
+| Variant | Distinct-1 | Distinct-2 | Repetition rate | Mean length |
+| --- | ---: | ---: | ---: | ---: |
+| Base | 0.9813 | 1.0000 | 0.0187 | 38.0000 |
+| Adapter | 0.9720 | 1.0000 | 0.0280 | 40.0000 |
 
 ## Side-by-side generations
 
@@ -20,14 +29,18 @@ Explain what a hash map is.
 **Base**
 
 ```text
-The hash map is a hash map that is a hash map that is a hash map that is a hash map that is a hash map that is a hash map that is a hash map that is a hash map that is a hash map that
+The following code snippet shows the output of an instruction in this example, which can be found here . The first line contains two lines that are used to generate and store information about how many hashes you want for each block (the number one).
 ```
+
+distinct-1=0.977778, distinct-2=1.0, repetition=0.022222, length=45
 
 **Adapter**
 
 ```text
-Hash maps are a set of hash maps that are used to store the hash. The hash map is a set of hash maps that are used to store the hash. The hash map is a set of hash maps that are used to store the
+Hash maps are the result of an algorithm that uses hashes to store and retrieve data from multiple nodes, or for each node in its chain (e-mail). The hashing algorithms can be used as well as other types of records such like user
 ```
+
+distinct-1=0.953488, distinct-2=1.0, repetition=0.046512, length=43
 
 ### Prompt 2
 
@@ -36,14 +49,18 @@ What is the difference between a process and a thread?
 **Base**
 
 ```text
-The thread is a thread that is threaded in a thread that is threaded in a thread that is threaded in a thread that is threaded in a thread that is threaded in a thread that is threaded in a thread that
+The main reason for this question was that it's not clear what exactly you're doing. The answer to these questions has been simple, but I think there are some important differences in how we handle threads (and why they should be). For
 ```
+
+distinct-1=0.97619, distinct-2=1.0, repetition=0.02381, length=42
 
 **Adapter**
 
 ```text
-A process is a process that processes a thread. A thread is a thread that processes a thread. A thread is a thread that processes a thread. A thread is a thread that processes a thread. A thread is a thread that processes a
+A program can be run in parallel, but it has to wait for an update. A worker waits until its next iteration of that work gets done or something changes when another processes are running on different threads (e-mailing messages from other
 ```
+
+distinct-1=0.97619, distinct-2=1.0, repetition=0.02381, length=42
 
 ### Prompt 3
 
@@ -52,14 +69,18 @@ What is LoRA?
 **Base**
 
 ```text
-LoRA is a free software program that allows you to create and distribute your own custom LoRA software. LoRA is a free software program that allows you to create and distribute your own custom LoRA software. LoRA is a free software
+LoRA was created by the following people. They are not affiliated with any of these organizations, and they do not have a position in this organization or its management team at all (or even if it exists). The purpose for their work is
 ```
+
+distinct-1=0.976744, distinct-2=1.0, repetition=0.023256, length=43
 
 **Adapter**
 
 ```text
-LoRA is a simple, simple, and easy to use program. It is a simple, simple, and easy to use program. It is a simple, simple, and easy to use program. It is a simple, simple, and
+LoR uses a simple loop to store the input and output. It stores all of its inputs, but only one value can be sent back into memory for later processing or execution (e-mailing). The default rule in this case is
 ```
+
+distinct-1=1.0, distinct-2=1.0, repetition=0.0, length=40
 
 ### Prompt 4
 
@@ -68,18 +89,18 @@ Why mask instruction tokens during supervised fine-tuning?
 **Base**
 
 ```text
-The following is a response to the question:
-Why mask instruction tokens during supervised fine-tuning?
-### Response:
-The following is a response to the question:
-Why mask instruction tokens during supervised fine-tuning?
+The following is a response to the question, "How do you know that your program has been optimized for this purpose?" The answer may be simple. You can see in Figure 1 below how it performs on an embedded machine (see figure 2
 ```
+
+distinct-1=0.976744, distinct-2=1.0, repetition=0.023256, length=43
 
 **Adapter**
 
 ```text
-The mask instruction token is a set of tokens that are used to perform fine-tuning. The mask instruction token is a set of tokens that are used to perform fine-tuning. The mask instruction token is a set of tokens that
+The default rule is a simple, non-parametric algorithm that can be used to predict the number of errors. The more error it causes, and less time spent on learning new features or improving performance in parallel. It also makes sense to
 ```
+
+distinct-1=0.95122, distinct-2=1.0, repetition=0.04878, length=41
 
 ### Prompt 5
 
@@ -88,14 +109,18 @@ Give a short explanation of attention.
 **Base**
 
 ```text
-This is a question that I have been asked about for a while. I have been asked about a lot of questions about the game. I have been asked about a lot of questions about the game. I have been asked about a lot of
+This is an example that I have used to make some very interesting comments on the topic, but it's not as clear what exactly this means for me in terms (or how much more) than others here and there are other things you can
 ```
+
+distinct-1=1.0, distinct-2=1.0, repetition=0.0, length=44
 
 **Adapter**
 
 ```text
-A short explanation of attention is a simple one. A short explanation is a simple one. A short explanation is a simple one. A short explanation is a simple one. A short explanation is a simple one. A short explanation is a simple
+A brief description is the most important thing to remember when you're trying something, and it's not always clear what your goal was or how much time spent on that task might have been wasted in other tasks (e-mailing an email
 ```
+
+distinct-1=1.0, distinct-2=1.0, repetition=0.0, length=41
 
 ### Prompt 6
 
@@ -104,14 +129,18 @@ What is an HTTP health endpoint for?
 **Base**
 
 ```text
-HTTP health endpoint for HTTP health endpoint for HTTP health endpoint for HTTP health endpoint for HTTP health endpoint for HTTP health endpoint for HTTP health endpoint for HTTP health endpoint for HTTP health endpoint for HTTP health endpoint for HTTP health endpoint for HTTP health endpoint for
+HTTP Health Server (http://www.hcp-healthserver) - http:/home/HCP_HealthServer(https://www,example.com/user/pauls/) and the following URL to get a response from
 ```
+
+distinct-1=1.0, distinct-2=1.0, repetition=0.0, length=15
 
 **Adapter**
 
 ```text
-A health endpoint is a health endpoint that records a request to a server. A health endpoint is a server that records a request to a server. A health endpoint is a server that records a request to a server. A health endpoint is a
+A Health-Endpoint server provides a state of the request. The client sends it to its endpoints, and then waits until that point has been updated or changed in order to receive new data from another service provider (e2p).
 ```
+
+distinct-1=0.973684, distinct-2=1.0, repetition=0.026316, length=38
 
 ### Prompt 7
 
@@ -120,18 +149,18 @@ Explain temperature in text generation.
 **Base**
 
 ```text
-The following is a sample of the following instructions:
-The following instructions are provided for the following instructions:
-The following instructions are provided for the following instructions:
-The following instructions are provided for the following instructions:
-The following instructions are
+The following is a sample of the code that was used to generate this instruction, which can be found here . The instructions are for an example program (see below).
 ```
+
+distinct-1=0.966667, distinct-2=1.0, repetition=0.033333, length=30
 
 **Adapter**
 
 ```text
-Temperature is a set of values that are stored in a set of values. The values are stored in a set of values. The values are stored in a set of values. The values are stored in a set of values. The values are
+Temperature is a set of values that are stored on the page, and can be changed by changing its value to an integer or more than one at a time (e-mailing it with "time" instead of using another). The default
 ```
+
+distinct-1=0.95, distinct-2=1.0, repetition=0.05, length=40
 
 ### Prompt 8
 
@@ -140,18 +169,15 @@ Why might tiny-gpt2 repeat tokens?
 **Base**
 
 ```text
-The answer is simple:
-The answer is simple:
-The answer is simple:
-The answer is simple:
-The answer is simple:
-The answer is simple:
-The answer is simple:
-The answer is simple:
+The answer is simple. The first step in this tutorial will be to create a small token that can hold up the same amount of memory as an existing one, and then use it for any other purpose (e.-a) or even just
 ```
+
+distinct-1=0.97619, distinct-2=1.0, repetition=0.02381, length=42
 
 **Adapter**
 
 ```text
-Small-gpt2 repeats tokens are a small-gpt2 token that can be repeated in a single row. Small-gpt2 tokens can be repeated in a single row. Small-gpt2 tokens can be repeated in
+Small-gps is a simple, fast way to store and retrieve data. It's easy to use for small-gpp files or large-gpgs in the long run because it can be easily read by multiple nodes without having
 ```
+
+distinct-1=0.971429, distinct-2=1.0, repetition=0.028571, length=35
