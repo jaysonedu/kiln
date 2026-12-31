@@ -22,6 +22,7 @@ from kiln.generate import (
     Variant,
 )
 from kiln.batch import MAX_BATCH, generate_batch
+from kiln.compare import compare_prompts
 from kiln.data import load_jsonl
 from kiln.evaluate import DEFAULT_METRICS
 from kiln.inspect import inspect_examples
@@ -178,6 +179,28 @@ def create_app(generator: Any | None = None) -> FastAPI:
             "base_overlap_metrics": payload.get("base_overlap_metrics"),
             "adapter_overlap_metrics": payload.get("adapter_overlap_metrics"),
         }
+
+    @app.post("/compare")
+    def compare_endpoint(body: BatchBody) -> dict[str, Any]:
+        engine = _engine(app)
+        try:
+            report = compare_prompts(
+                engine,
+                body.prompts,
+                max_tokens=body.max_tokens,
+                temperature=body.temperature,
+                top_k=body.top_k,
+                top_p=body.top_p,
+                repetition_penalty=body.repetition_penalty,
+                stop=tuple(body.stop),
+                seed=body.seed,
+                no_repeat_ngram_size=body.no_repeat_ngram_size,
+                min_tokens=body.min_tokens,
+            )
+        except (RuntimeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        app.state.stats.generate_calls += len(body.prompts) * 2
+        return report
 
     @app.post("/generate/batch")
     def generate_batch_endpoint(body: BatchBody) -> dict[str, Any]:

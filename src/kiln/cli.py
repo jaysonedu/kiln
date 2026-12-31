@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from kiln.batch import generate_batch, load_prompts, write_jsonl
+from kiln.compare import compare_rows, load_batch_rows
 from kiln.config import DEFAULT_CONFIG, load_config
 from kiln.data import prepare_dataset
 from kiln.evaluate import evaluate_config
@@ -89,6 +90,10 @@ def build_parser() -> argparse.ArgumentParser:
     batch.add_argument("--max-tokens", type=int, default=64)
     batch.add_argument("--temperature", type=float, default=0.0)
     batch.add_argument("--stub", action="store_true", help="Use the deterministic stub generator.")
+
+    compare = sub.add_parser("compare", help="Compare base and adapter rows from a batch JSONL file.")
+    compare.add_argument("--input", type=Path, default=Path("artifacts/batch.jsonl"))
+    compare.add_argument("--output", type=Path, default=Path("artifacts/compare.json"))
 
     generate = sub.add_parser("generate", help="Generate one completion from the CLI.")
     generate.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
@@ -218,6 +223,13 @@ def main(argv: list[str] | None = None) -> int:
         )
         write_jsonl(args.output, rows)
         json.dump({"count": len(rows), "output": str(args.output)}, sys.stdout, indent=2)
+        sys.stdout.write("\n")
+        return 0
+    if args.command == "compare":
+        report = compare_rows(load_batch_rows(args.input))
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        json.dump({"count": report["count"], "wins": report["wins"], "output": str(args.output)}, sys.stdout, indent=2)
         sys.stdout.write("\n")
         return 0
     if args.command == "generate":

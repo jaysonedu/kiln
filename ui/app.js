@@ -37,6 +37,9 @@ let loadedTemplates = [];
 const fireBatch = document.getElementById("fire-batch");
 const batchStatus = document.getElementById("batch-status");
 const batchList = document.getElementById("batch-list");
+const compareSuite = document.getElementById("compare-suite");
+const compareStatus = document.getElementById("compare-status");
+const compareList = document.getElementById("compare-list");
 
 const FALLBACK_PROMPTS = [
   "Explain what a hash map is.",
@@ -349,6 +352,51 @@ async function generate(variant, prompt, settings) {
   renderMetrics(metrics, text);
   return requestId;
 }
+
+compareSuite.addEventListener("click", async () => {
+  const settings = currentDecodeSettings();
+  const prompts = [...presetsEl.querySelectorAll("button.chip")].map((chip) => chip.textContent).slice(0, 8);
+  compareSuite.disabled = true;
+  compareStatus.textContent = "Comparing chambers…";
+  try {
+    const response = await fetch("/compare", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        prompts,
+        variant: "both",
+        temperature: settings.temperature,
+        max_tokens: settings.max_tokens,
+        top_p: settings.top_p,
+        repetition_penalty: settings.repetition_penalty,
+        min_tokens: settings.min_tokens,
+        no_repeat_ngram_size: settings.no_repeat_ngram_size,
+        seed: settings.seed,
+        stop: settings.stop,
+      }),
+    });
+    const payload = await response.json();
+    if (!response.ok) {
+      compareStatus.textContent = payload.detail || "Comparison failed.";
+      return;
+    }
+    compareList.replaceChildren();
+    payload.rows.forEach((row) => {
+      const item = document.createElement("li");
+      item.textContent =
+        `${row.prompt} · winner ${row.winner} · ` +
+        `base repetition ${row.base_metrics.repetition_rate} · ` +
+        `adapter repetition ${row.adapter_metrics.repetition_rate}`;
+      compareList.appendChild(item);
+    });
+    compareStatus.textContent =
+      `Adapter ${payload.wins.adapter} · base ${payload.wins.base} · ties ${payload.wins.tie}`;
+  } catch (error) {
+    compareStatus.textContent = "Comparison failed.";
+  } finally {
+    compareSuite.disabled = false;
+  }
+});
 
 fireBatch.addEventListener("click", async () => {
   const settings = currentDecodeSettings();
