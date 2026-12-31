@@ -92,6 +92,7 @@ python -m kiln serve --config configs/demo.yaml
 python -m kiln generate --config configs/demo.yaml --prompt "Explain what a hash map is."
 python -m kiln templates
 python -m kiln templates --id explain-topic --field topic="a hash map"
+python -m kiln batch --stub --input data/batch_prompts.jsonl --output artifacts/batch.jsonl
 ```
 
 ## API
@@ -104,6 +105,7 @@ python -m kiln templates --id explain-topic --field topic="a hash map"
 - `GET /dataset` returns tokenizer-free quality stats for the bundled instruction file.
 - `GET /eval` returns the last local eval snapshot when `artifacts/eval_metrics.json` exists.
 - `POST /generate` accepts `prompt`, `max_tokens`, `min_tokens`, `temperature`, `top_k`, `top_p`, `repetition_penalty`, `no_repeat_ngram_size`, `seed`, `stop`, `variant` (`base` or `adapter`), and `stream`.
+- `POST /generate/batch` accepts up to 8 prompts and returns one row per prompt for `base`, `adapter`, or `both`.
 
 Default demo decoding uses `repetition_penalty=1.2` and stops on a second `### Instruction:` or a blank line.
 
