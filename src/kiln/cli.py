@@ -7,10 +7,18 @@ import json
 import sys
 from pathlib import Path
 
+from kiln.batch import generate_batch, load_prompts, write_jsonl
 from kiln.config import DEFAULT_CONFIG, load_config
 from kiln.data import prepare_dataset
 from kiln.evaluate import evaluate_config
-from kiln.generate import DEFAULT_REPETITION_PENALTY, DEFAULT_STOP, DEFAULT_TOP_P, GenerationRequest, Generator
+from kiln.generate import (
+    DEFAULT_REPETITION_PENALTY,
+    DEFAULT_STOP,
+    DEFAULT_TOP_P,
+    GenerationRequest,
+    Generator,
+    StubGenerator,
+)
 from kiln.history import load_run
 from kiln.inspect import DEFAULT_QUALITY, inspect_dataset
 from kiln.paths import DEFAULT_INSTRUCTIONS, DEFAULT_STATS, DEFAULT_TRAIN, DEFAULT_VAL
@@ -72,6 +80,15 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="NAME=VALUE",
         help="Template field. Repeat for each required field.",
     )
+
+    batch = sub.add_parser("batch", help="Generate completions for a prompt file and write JSONL.")
+    batch.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+    batch.add_argument("--input", type=Path, required=True)
+    batch.add_argument("--output", type=Path, default=Path("artifacts/batch.jsonl"))
+    batch.add_argument("--variant", choices=("base", "adapter", "both"), default="both")
+    batch.add_argument("--max-tokens", type=int, default=64)
+    batch.add_argument("--temperature", type=float, default=0.0)
+    batch.add_argument("--stub", action="store_true", help="Use the deterministic stub generator.")
 
     generate = sub.add_parser("generate", help="Generate one completion from the CLI.")
     generate.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
@@ -182,6 +199,25 @@ def main(argv: list[str] | None = None) -> int:
         except (KeyError, ValueError) as exc:
             parser.error(str(exc))
         json.dump({"id": args.template_id, "prompt": prompt}, sys.stdout, indent=2)
+        sys.stdout.write("\n")
+        return 0
+    if args.command == "batch":
+        prompts = load_prompts(args.input)
+        if args.stub:
+            generator = StubGenerator()
+        else:
+            config = load_config(args.config)
+            adapter = str(config.output_dir) if config.output_dir.exists() else None
+            generator = Generator(model_name=config.model_name, adapter_dir=adapter)
+        rows = generate_batch(
+            generator,
+            prompts,
+            variant=args.variant,
+            max_tokens=args.max_tokens,
+            temperature=args.temperature,
+        )
+        write_jsonl(args.output, rows)
+        json.dump({"count": len(rows), "output": str(args.output)}, sys.stdout, indent=2)
         sys.stdout.write("\n")
         return 0
     if args.command == "generate":

@@ -34,6 +34,9 @@ const templateFields = document.getElementById("template-fields");
 const applyTemplate = document.getElementById("apply-template");
 const templateStatus = document.getElementById("template-status");
 let loadedTemplates = [];
+const fireBatch = document.getElementById("fire-batch");
+const batchStatus = document.getElementById("batch-status");
+const batchList = document.getElementById("batch-list");
 
 const FALLBACK_PROMPTS = [
   "Explain what a hash map is.",
@@ -346,6 +349,49 @@ async function generate(variant, prompt, settings) {
   renderMetrics(metrics, text);
   return requestId;
 }
+
+fireBatch.addEventListener("click", async () => {
+  const settings = currentDecodeSettings();
+  const prompts = [...presetsEl.querySelectorAll("button.chip")].map((chip) => chip.textContent).slice(0, 8);
+  fireBatch.disabled = true;
+  batchStatus.textContent = "Firing the eval suite…";
+  try {
+    const response = await fetch("/generate/batch", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        prompts,
+        variant: "both",
+        temperature: settings.temperature,
+        max_tokens: settings.max_tokens,
+        top_p: settings.top_p,
+        repetition_penalty: settings.repetition_penalty,
+        min_tokens: settings.min_tokens,
+        no_repeat_ngram_size: settings.no_repeat_ngram_size,
+        seed: settings.seed,
+        stop: settings.stop,
+      }),
+    });
+    const payload = await response.json();
+    if (!response.ok) {
+      batchStatus.textContent = payload.detail || "Batch generate failed.";
+      return;
+    }
+    batchList.replaceChildren();
+    payload.rows.forEach((row) => {
+      const item = document.createElement("li");
+      const baseLen = row.base_metrics ? row.base_metrics.completion_length : "—";
+      const adapterLen = row.adapter_metrics ? row.adapter_metrics.completion_length : "—";
+      item.textContent = `${row.prompt} · base ${baseLen} tokens · adapter ${adapterLen} tokens`;
+      batchList.appendChild(item);
+    });
+    batchStatus.textContent = `${payload.count} prompts fired on both chambers.`;
+  } catch (error) {
+    batchStatus.textContent = "Batch generate failed.";
+  } finally {
+    fireBatch.disabled = false;
+  }
+});
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();

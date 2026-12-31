@@ -105,6 +105,39 @@ h1 {
   line-height: 1.45;
 }
 
+.batch {
+  background: var(--iron);
+  border: 1px solid #3b2d24;
+  padding: 14px 16px;
+  margin: 0 0 16px;
+}
+
+.batch h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.batch p,
+.batch li {
+  margin: 0;
+  color: var(--ash);
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.batch ol {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+
+#fire-batch {
+  margin-left: 8px;
+  background: transparent;
+  color: var(--paper);
+  border: 1px solid #4a372c;
+}
+
 .history {
   margin: 0 0 40px;
 }

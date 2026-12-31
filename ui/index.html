@@ -104,6 +104,7 @@
         </fieldset>
 
         <button type="submit" id="fire">Fire both chambers</button>
+        <button type="button" id="fire-batch">Fire eval suite</button>
         <p id="decode-used" class="decode-used">Decode settings used will show here after a firing.</p>
       </form>
 
@@ -130,6 +131,12 @@
             <button type="button" class="copy" data-copy="adapter">Copy</button>
           </div>
         </article>
+      </section>
+
+      <section class="batch" id="batch">
+        <h2>Eval suite batch</h2>
+        <p id="batch-status">No batch yet.</p>
+        <ol id="batch-list"></ol>
       </section>
 
       <section class="history" id="history">
