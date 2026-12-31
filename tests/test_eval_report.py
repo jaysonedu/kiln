@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from kiln.evaluate import _render_report
+from kiln.metrics import score_completion
 
 
 def test_eval_report_includes_losses_and_prompts() -> None:
@@ -14,11 +15,28 @@ def test_eval_report_includes_losses_and_prompts() -> None:
             "delta_val_loss": -0.000018,
             "max_new_tokens": 16,
             "temperature": 0.0,
+            "top_p": 1.0,
+            "repetition_penalty": 1.2,
+            "stop": ["### Instruction:", "\n\n"],
+            "base_text_metrics": {
+                "distinct_1": 0.5,
+                "distinct_2": 0.4,
+                "repetition_rate": 0.5,
+                "completion_length": 4,
+            },
+            "adapter_text_metrics": {
+                "distinct_1": 0.8,
+                "distinct_2": 0.7,
+                "repetition_rate": 0.2,
+                "completion_length": 5,
+            },
             "generations": [
                 {
                     "prompt": "What is LoRA?",
                     "base": "base text",
                     "adapter": "adapter text",
+                    "base_metrics": score_completion("base text"),
+                    "adapter_metrics": score_completion("adapter text"),
                 }
             ],
         }
@@ -27,3 +45,6 @@ def test_eval_report_includes_losses_and_prompts() -> None:
     assert "Adapter validation loss: 10.823889" in markdown
     assert "What is LoRA?" in markdown
     assert "CPU LoRA run" in markdown
+    assert "Distinct-1" in markdown
+    assert "repetition_penalty=1.2" in markdown
+    assert "Generation metrics" in markdown
