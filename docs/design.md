@@ -57,10 +57,12 @@ Numbers in the README must come from a real run.
 FastAPI loads the tokenizer and either the base model or the base model plus adapter.
 
 - `GET /health` reports process status and which variants are available.
+- `GET /ready` returns 200 when a generator is loaded and 503 otherwise.
+- `GET /metrics` returns in-process counters: request count, error count, generate and stream calls, last latency, and last request id.
 - `GET /prompts` returns the fixed eval suite.
-- `POST /generate` accepts a prompt, `max_tokens`, `min_tokens`, `temperature`, `top_k`, `top_p`, `repetition_penalty`, `no_repeat_ngram_size`, `seed`, `stop`, and a model variant (`base` or `adapter`). Streaming is supported when the client asks for it. Defaults keep n-gram blocking and the seed unset so earlier greedy eval reports stay comparable.
+- `POST /generate` accepts a prompt, `max_tokens`, `min_tokens`, `temperature`, `top_k`, `top_p`, `repetition_penalty`, `no_repeat_ngram_size`, `seed`, `stop`, and a model variant (`base` or `adapter`). Streaming is supported when the client asks for it. Non-stream responses include `request_id`, `latency_ms`, and whitespace `completion_tokens`. Every generate response also sets `X-Request-Id`. Defaults keep n-gram blocking and the seed unset so earlier greedy eval reports stay comparable.
 
-The workshop UI sends the same prompt to both variants and shows the two completions side by side. Prompt chips fill the work order from the eval suite. Decode controls include temperature, max tokens, top-p, repetition penalty, min tokens, no-repeat n-gram size, an optional seed, and stop sequences. Copy buttons sit under each chamber. After a firing, the page shows the decode settings that were used and live distinct-1 / repetition scores for each completion. FastAPI serves that UI at `/` and the JSON API at `/health`, `/prompts`, and `/generate`.
+The workshop UI sends the same prompt to both variants and shows the two completions side by side. Prompt chips fill the work order from the eval suite. Decode controls include temperature, max tokens, top-p, repetition penalty, min tokens, no-repeat n-gram size, an optional seed, and stop sequences. Copy buttons sit under each chamber. After a firing, the page shows the decode settings that were used and live distinct-1 / repetition scores for each completion. FastAPI serves that UI at `/` and the JSON API at `/health`, `/ready`, `/metrics`, `/prompts`, and `/generate`.
 
 ## CPU constraints
 
