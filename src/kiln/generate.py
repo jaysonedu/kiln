@@ -2,15 +2,55 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from threading import Thread
-from typing import Any, Iterator, Literal
+from typing import Any, Iterator, Literal, Sequence
 
 from kiln.data import format_prompt, load_tokenizer
 from kiln.modeling import load_causal_lm
 from kiln.train import adapter_exists
 
 Variant = Literal["base", "adapter"]
+
+# Demo defaults: mild repetition penalty plus stops that cut a second instruction
+# block or a blank line, which is where short GPT-2 loops often restart.
+DEFAULT_REPETITION_PENALTY = 1.2
+DEFAULT_TOP_P = 1.0
+DEFAULT_STOP: tuple[str, ...] = ("### Instruction:", "\n\n")
+
+
+def normalize_stop(stop: Sequence[str] | None) -> tuple[str, ...]:
+    if stop is None:
+        return DEFAULT_STOP
+    return tuple(item for item in stop if item)
+
+
+def cut_at_stop(text: str, stops: Sequence[str]) -> tuple[str, bool]:
+    """Return text before the earliest stop sequence, and whether a stop hit."""
+    cut = len(text)
+    hit = False
+    for stop in stops:
+        if not stop:
+            continue
+        index = text.find(stop)
+        if index != -1 and index < cut:
+            cut = index
+            hit = True
+    return text[:cut], hit
+
+
+def holdback_len(text: str, stops: Sequence[str]) -> int:
+    """Chars to keep buffered because they may still grow into a stop sequence."""
+    hold = 0
+    for stop in stops:
+        if not stop:
+            continue
+        max_check = min(len(text), len(stop) - 1)
+        for size in range(max_check, 0, -1):
+            if stop.startswith(text[-size:]):
+                hold = max(hold, size)
+                break
+    return hold
 
 
 @dataclass
@@ -20,6 +60,16 @@ class GenerationRequest:
     temperature: float = 0.8
     variant: Variant = "adapter"
     top_k: int = 50
+    top_p: float = DEFAULT_TOP_P
+    repetition_penalty: float = DEFAULT_REPETITION_PENALTY
+    stop: tuple[str, ...] = field(default_factory=lambda: DEFAULT_STOP)
+
+    def __post_init__(self) -> None:
+        self.stop = normalize_stop(self.stop)
+        if self.repetition_penalty <= 0:
+            raise ValueError("repetition_penalty must be positive")
+        if not 0.0 <= self.top_p <= 1.0:
+            raise ValueError("top_p must be between 0 and 1")
 
 
 class Generator:
@@ -79,10 +129,15 @@ class Generator:
             do_sample=do_sample,
             temperature=max(request.temperature, 1e-5) if do_sample else None,
             top_k=request.top_k if do_sample else None,
+            top_p=request.top_p if do_sample else None,
+            repetition_penalty=request.repetition_penalty,
             pad_token_id=self.tokenizer.pad_token_id,
             eos_token_id=self.tokenizer.eos_token_id,
             streamer=streamer,
         )
+        if request.stop:
+            kwargs["stop_strings"] = list(request.stop)
+            kwargs["tokenizer"] = self.tokenizer
         kwargs = {key: value for key, value in kwargs.items() if value is not None}
 
         def _run() -> None:
@@ -97,8 +152,7 @@ class Generator:
 
         thread = Thread(target=_run, daemon=True)
         thread.start()
-        for token in streamer:
-            yield token
+        yield from _stream_with_stops(streamer, request.stop)
         thread.join()
 
 
@@ -115,6 +169,26 @@ def _normalize_prompt(prompt: str) -> str:
     if text.startswith("### Instruction:"):
         return text
     return format_prompt(text)
+
+
+def _stream_with_stops(pieces: Iterator[str], stops: Sequence[str]) -> Iterator[str]:
+    if not stops:
+        yield from pieces
+        return
+    emitted = 0
+    assembled = ""
+    for piece in pieces:
+        assembled += piece
+        cut, hit = cut_at_stop(assembled, stops)
+        visible = cut if hit else cut[: max(0, len(cut) - holdback_len(cut, stops))]
+        if len(visible) > emitted:
+            yield visible[emitted:]
+            emitted = len(visible)
+        if hit:
+            return
+    cut, _ = cut_at_stop(assembled, stops)
+    if len(cut) > emitted:
+        yield cut[emitted:]
 
 
 class StubGenerator:
@@ -139,6 +213,11 @@ class StubGenerator:
         return "".join(self.stream(request))
 
     def stream(self, request: GenerationRequest) -> Iterator[str]:
-        yield f"[{request.variant}] "
-        yield request.prompt.strip()
-        yield f" (t={request.temperature}, n={request.max_tokens})"
+        text = (
+            f"[{request.variant}] {request.prompt.strip()} "
+            f"(t={request.temperature}, n={request.max_tokens}, "
+            f"top_p={request.top_p}, rp={request.repetition_penalty})"
+        )
+        if request.stop:
+            text += request.stop[0] + " AFTER-STOP"
+        yield from _stream_with_stops(iter([text]), request.stop)
