@@ -13,6 +13,11 @@ def test_eval_report_includes_losses_and_prompts() -> None:
             "base_val_loss": 10.823907,
             "adapter_val_loss": 10.823889,
             "delta_val_loss": -0.000018,
+            "base_val_perplexity": 50.2,
+            "adapter_val_perplexity": 50.1,
+            "val_generate": 2,
+            "base_overlap_metrics": {"exact_match": 0.0, "token_f1": 0.1, "lcs_f1": 0.12},
+            "adapter_overlap_metrics": {"exact_match": 0.0, "token_f1": 0.2, "lcs_f1": 0.22},
             "max_new_tokens": 16,
             "temperature": 0.0,
             "top_p": 1.0,
@@ -48,3 +53,6 @@ def test_eval_report_includes_losses_and_prompts() -> None:
     assert "Distinct-1" in markdown
     assert "repetition_penalty=1.2" in markdown
     assert "Generation metrics" in markdown
+    assert "Held-out overlap" in markdown
+    assert "Base validation perplexity: 50.2" in markdown
+    assert "Token F1" in markdown

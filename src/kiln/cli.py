@@ -49,6 +49,12 @@ def build_parser() -> argparse.ArgumentParser:
     evaluate.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     evaluate.add_argument("--max-new-tokens", type=int, default=48)
     evaluate.add_argument("--temperature", type=float, default=0.0)
+    evaluate.add_argument(
+        "--val-generate",
+        type=int,
+        default=8,
+        help="How many held-out validation instructions to generate and score against gold answers.",
+    )
 
     serve = sub.add_parser("serve", help="Start the FastAPI generate server.")
     serve.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
@@ -119,9 +125,10 @@ def main(argv: list[str] | None = None) -> int:
             config,
             max_new_tokens=args.max_new_tokens,
             temperature=args.temperature,
+            val_generate=args.val_generate,
         )
         json.dump(
-            {key: value for key, value in metrics.items() if key != "generations"},
+            {key: value for key, value in metrics.items() if key not in {"generations", "heldout"}},
             sys.stdout,
             indent=2,
         )
