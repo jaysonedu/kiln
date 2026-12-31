@@ -98,6 +98,8 @@ python -m kiln generate --config configs/demo.yaml --prompt "Explain what a hash
 - `GET /ready` reports whether a generator is loaded.
 - `GET /metrics` reports request counts, generate calls, last latency, and the last request id.
 - `GET /prompts` returns the fixed eval suite used by the workshop chips.
+- `GET /dataset` returns tokenizer-free quality stats for the bundled instruction file.
+- `GET /eval` returns the last local eval snapshot when `artifacts/eval_metrics.json` exists.
 - `POST /generate` accepts `prompt`, `max_tokens`, `min_tokens`, `temperature`, `top_k`, `top_p`, `repetition_penalty`, `no_repeat_ngram_size`, `seed`, `stop`, `variant` (`base` or `adapter`), and `stream`.
 
 Default demo decoding uses `repetition_penalty=1.2` and stops on a second `### Instruction:` or a blank line.
@@ -159,7 +161,7 @@ Smoke train (`configs/smoke.yaml`, tiny-gpt2, 8 steps) is for tests and first-ru
 - The instruction set is original, bundled under `data/`, and written in a concise study-tutor voice. `inspect` checks duplicates and length before `prepare`. Dataset card: [data/CARD.md](data/CARD.md).
 - Evaluation reports validation loss and perplexity for the base model and the adapter, plus a fixed prompt suite with side-by-side generations, reference-free text metrics, and held-out overlap against gold answers (exact match, token F1, LCS F1).
 - Serving exposes `GET /health`, `GET /ready`, `GET /metrics`, `GET /prompts`, and `POST /generate` for the base model and the adapter. Non-stream generate responses include `request_id`, `latency_ms`, and `completion_tokens`.
-- The workshop UI fires the same prompt at both chambers, streams tokens as they arrive, and shows the decode settings plus live distinct-1 and repetition for each completion.
+- The workshop UI fires the same prompt at both chambers, streams tokens as they arrive, and shows the decode settings plus live distinct-1 and repetition for each completion. Dataset, last-eval, serve-metrics, and firing-history panels sit around the chambers.
 
 Details: [docs/design.md](docs/design.md).
 
