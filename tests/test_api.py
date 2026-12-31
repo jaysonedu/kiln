@@ -125,3 +125,6 @@ def test_index_exposes_workshop_polish() -> None:
     assert "decode-used" in response.text
     assert "metrics-base" in response.text
     assert "metrics-adapter" in response.text
+    script = client.get("/ui/app.js")
+    assert script.status_code == 200
+    assert "scrollIntoView" in script.text

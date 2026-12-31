@@ -211,6 +211,7 @@ form.addEventListener("submit", async (event) => {
   applyView(view);
   fireBtn.disabled = true;
   showDecodeSettings(settings);
+  chambers.scrollIntoView({ behavior: "smooth", block: "start" });
   try {
     if (view === "both" || view === "base") {
       outBase.textContent = "Firing…";
