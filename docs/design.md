@@ -40,10 +40,11 @@ Training labels mask the instruction prefix so the loss is computed on the respo
 
 Evaluation is intentionally plain:
 
-1. Compute validation loss on the held-out split for the base model and for the LoRA adapter.
+1. Compute validation loss and perplexity on the held-out split for the base model and for the LoRA adapter.
 2. Run a fixed prompt suite with the same decoding settings on both models.
 3. Score each completion with reference-free text metrics: distinct-1, distinct-2, repetition rate, and completion length. These use whitespace tokens and do not download extra models.
-4. Write `artifacts/eval_report.md` with the losses, the suite averages, the prompts, and the side-by-side generations. A JSON sidecar is written to `artifacts/eval_metrics.json` for local inspection and is gitignored.
+4. Generate a small held-out sample of validation instructions and score the completions against the gold answers with exact match, token F1, and LCS F1. `--val-generate` defaults to 8 so a CPU eval stays practical.
+5. Write `artifacts/eval_report.md` with the losses, the suite averages, the overlap table, the prompts, and the side-by-side generations. A JSON sidecar is written to `artifacts/eval_metrics.json` for local inspection and is gitignored.
 
 Default eval decoding is greedy (`temperature=0`) with `repetition_penalty=1.2`, and generation stops on a second `### Instruction:` or a blank line. Those settings cut obvious loops. They do not turn a short CPU LoRA run into a tutor.
 

@@ -16,6 +16,7 @@ from kiln.generate import (
     Generator,
 )
 from kiln.metrics import mean_scores, score_completion
+from kiln.overlap import mean_overlap, perplexity, score_overlap
 from kiln.paths import ARTIFACTS_DIR, REPO_ROOT
 from kiln.prompts import EVAL_PROMPTS
 from kiln.train import InstructionDataset, adapter_exists, ensure_splits, pad_batch
@@ -52,6 +53,7 @@ def evaluate_config(
     top_p: float = DEFAULT_TOP_P,
     repetition_penalty: float = DEFAULT_REPETITION_PENALTY,
     stop: tuple[str, ...] = DEFAULT_STOP,
+    val_generate: int = 8,
 ) -> dict[str, Any]:
     ensure_splits(config)
     if not adapter_exists(config.output_dir):
@@ -107,6 +109,43 @@ def evaluate_config(
             }
         )
 
+    heldout_rows: list[dict[str, Any]] = []
+    sample = val_examples[: max(0, val_generate)]
+    for example in sample:
+        base_text = generator.generate(
+            GenerationRequest(
+                prompt=example.instruction,
+                max_tokens=max_new_tokens,
+                temperature=temperature,
+                variant="base",
+                top_p=top_p,
+                repetition_penalty=repetition_penalty,
+                stop=stop,
+            )
+        ).strip()
+        adapter_text = generator.generate(
+            GenerationRequest(
+                prompt=example.instruction,
+                max_tokens=max_new_tokens,
+                temperature=temperature,
+                variant="adapter",
+                top_p=top_p,
+                repetition_penalty=repetition_penalty,
+                stop=stop,
+            )
+        ).strip()
+        heldout_rows.append(
+            {
+                "id": example.id,
+                "instruction": example.instruction,
+                "reference": example.response,
+                "base": base_text,
+                "adapter": adapter_text,
+                "base_overlap": score_overlap(base_text, example.response),
+                "adapter_overlap": score_overlap(adapter_text, example.response),
+            }
+        )
+
     metrics = {
         "model_name": config.model_name,
         "adapter_dir": _display_path(config.output_dir),
@@ -114,14 +153,20 @@ def evaluate_config(
         "base_val_loss": round(base_loss, 6),
         "adapter_val_loss": round(adapter_loss, 6),
         "delta_val_loss": round(adapter_loss - base_loss, 6),
+        "base_val_perplexity": round(perplexity(base_loss), 6),
+        "adapter_val_perplexity": round(perplexity(adapter_loss), 6),
         "max_new_tokens": max_new_tokens,
         "temperature": temperature,
         "top_p": top_p,
         "repetition_penalty": repetition_penalty,
         "stop": list(stop),
+        "val_generate": len(sample),
         "base_text_metrics": mean_scores(rows, "base_metrics"),
         "adapter_text_metrics": mean_scores(rows, "adapter_metrics"),
+        "base_overlap_metrics": mean_overlap(heldout_rows, "base_overlap") if heldout_rows else None,
+        "adapter_overlap_metrics": mean_overlap(heldout_rows, "adapter_overlap") if heldout_rows else None,
         "generations": rows,
+        "heldout": heldout_rows,
     }
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text(_render_report(metrics), encoding="utf-8")
@@ -152,6 +197,8 @@ def _render_report(metrics: dict[str, Any]) -> str:
         f"- Base validation loss: {metrics['base_val_loss']}",
         f"- Adapter validation loss: {metrics['adapter_val_loss']}",
         f"- Adapter minus base: {metrics['delta_val_loss']}",
+        f"- Base validation perplexity: {metrics.get('base_val_perplexity', 'n/a')}",
+        f"- Adapter validation perplexity: {metrics.get('adapter_val_perplexity', 'n/a')}",
         (
             "- Decoding: "
             f"max_new_tokens={metrics['max_new_tokens']}, "
@@ -179,6 +226,19 @@ def _render_report(metrics: dict[str, Any]) -> str:
             f"{_fmt_metric(adapter_text.get('repetition_rate', 0))} | "
             f"{_fmt_metric(adapter_text.get('completion_length', 0))} |"
         ),
+        "",
+        "## Held-out overlap",
+        "",
+        (
+            "Whitespace-token scores against the gold validation answers. "
+            "Exact match ignores case and extra spaces. Token F1 is bag-of-words overlap. "
+            "LCS F1 keeps order. These scores do not download extra models."
+        ),
+        "",
+        "| Variant | Exact match | Token F1 | LCS F1 | Examples |",
+        "| --- | ---: | ---: | ---: | ---: |",
+        _overlap_row("Base", metrics.get("base_overlap_metrics"), metrics.get("val_generate", 0)),
+        _overlap_row("Adapter", metrics.get("adapter_overlap_metrics"), metrics.get("val_generate", 0)),
         "",
         "## Side-by-side generations",
         "",
@@ -221,6 +281,17 @@ def _render_report(metrics: dict[str, Any]) -> str:
             ]
         )
     return "\n".join(lines)
+
+
+def _overlap_row(label: str, scores: dict[str, Any] | None, count: int) -> str:
+    if not scores:
+        return f"| {label} | n/a | n/a | n/a | {count} |"
+    return (
+        f"| {label} | {_fmt_metric(scores.get('exact_match', 0))} | "
+        f"{_fmt_metric(scores.get('token_f1', 0))} | "
+        f"{_fmt_metric(scores.get('lcs_f1', 0))} | "
+        f"{count} |"
+    )
 
 
 def _display_path(path: Path) -> str:
