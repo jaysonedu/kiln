@@ -34,7 +34,7 @@ The prompt template is:
 {response}
 ```
 
-Training labels mask the instruction prefix so the loss is computed on the response tokens. The dataset is original study-tutor text written for this repository.
+Training labels mask the instruction prefix so the loss is computed on the response tokens. The dataset is original study-tutor text written for this repository. `inspect` runs tokenizer-free quality checks (duplicate ids and instructions, short or long answers, prompt-head mix) and writes `artifacts/data_quality.json`. The dataset card is [data/CARD.md](../data/CARD.md).
 
 ## Eval protocol
 

@@ -23,7 +23,8 @@ kiln keeps that loop small enough to run on a laptop with no NVIDIA GPU.
 ![kiln pipeline](docs/architecture.svg)
 
 ```
-JSONL instructions  ->  prepare (format, split, tokenize stats)
+JSONL instructions  ->  inspect (duplicates, length, prompt mix)
+                    ->  prepare (format, split, tokenize stats)
                     ->  LoRA train (PEFT on distilgpt2; tiny-gpt2 for smoke tests)
                     ->  evaluate (val loss + prompt suite + text metrics)
                     ->  serve (FastAPI + side-by-side UI)
@@ -43,6 +44,7 @@ python -m venv .venv
 python -m pip install --upgrade pip
 pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -e ".[dev]"
+python -m kiln inspect
 python -m kiln prepare --model-name distilgpt2
 python -m kiln train --config configs/demo.yaml
 python -m kiln evaluate --config configs/demo.yaml
@@ -61,6 +63,7 @@ source .venv/bin/activate
 python -m pip install --upgrade pip
 pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -e ".[dev]"
+python -m kiln inspect
 python -m kiln prepare --model-name distilgpt2
 python -m kiln train --config configs/demo.yaml
 python -m kiln evaluate --config configs/demo.yaml
@@ -80,6 +83,7 @@ python -m kiln generate --config configs/demo.yaml --prompt "What is LoRA?" --va
 ## CLI
 
 ```text
+python -m kiln inspect
 python -m kiln prepare --model-name distilgpt2
 python -m kiln train --config configs/demo.yaml
 python -m kiln evaluate --config configs/demo.yaml
@@ -149,7 +153,7 @@ Smoke train (`configs/smoke.yaml`, tiny-gpt2, 8 steps) is for tests and first-ru
 ## Design notes
 
 - LoRA trains a small set of adapter weights instead of the full backbone.
-- The instruction set is original, bundled under `data/`, and written in a concise study-tutor voice.
+- The instruction set is original, bundled under `data/`, and written in a concise study-tutor voice. `inspect` checks duplicates and length before `prepare`. Dataset card: [data/CARD.md](data/CARD.md).
 - Evaluation reports validation loss for the base model and the adapter, plus a fixed prompt suite with side-by-side generations and reference-free text metrics (distinct-1, distinct-2, repetition rate, completion length).
 - Serving exposes `GET /health`, `GET /prompts`, and `POST /generate` for the base model and the adapter.
 - The workshop UI fires the same prompt at both chambers, streams tokens as they arrive, and shows the decode settings plus live distinct-1 and repetition for each completion.
