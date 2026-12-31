@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import time
 import uuid
 from typing import Any, Iterator, Literal
@@ -20,7 +21,10 @@ from kiln.generate import (
     StubGenerator,
     Variant,
 )
-from kiln.paths import REPO_ROOT
+from kiln.data import load_jsonl
+from kiln.evaluate import DEFAULT_METRICS
+from kiln.inspect import inspect_examples
+from kiln.paths import DEFAULT_INSTRUCTIONS, REPO_ROOT
 from kiln.prompts import EVAL_PROMPTS
 
 UI_DIR = REPO_ROOT / "ui"
@@ -111,6 +115,34 @@ def create_app(generator: Any | None = None) -> FastAPI:
     @app.get("/prompts")
     def prompts() -> dict[str, Any]:
         return {"prompts": list(EVAL_PROMPTS)}
+
+    @app.get("/dataset")
+    def dataset() -> dict[str, Any]:
+        report = inspect_examples(load_jsonl(DEFAULT_INSTRUCTIONS))
+        report["input"] = "data/instructions.jsonl"
+        report["card"] = "data/CARD.md"
+        return report
+
+    @app.get("/eval")
+    def eval_snapshot() -> dict[str, Any]:
+        if not DEFAULT_METRICS.is_file():
+            raise HTTPException(
+                status_code=404,
+                detail="No eval metrics yet. Run python -m kiln evaluate first.",
+            )
+        payload = json.loads(DEFAULT_METRICS.read_text(encoding="utf-8"))
+        return {
+            "model_name": payload.get("model_name"),
+            "base_val_loss": payload.get("base_val_loss"),
+            "adapter_val_loss": payload.get("adapter_val_loss"),
+            "delta_val_loss": payload.get("delta_val_loss"),
+            "base_val_perplexity": payload.get("base_val_perplexity"),
+            "adapter_val_perplexity": payload.get("adapter_val_perplexity"),
+            "base_text_metrics": payload.get("base_text_metrics"),
+            "adapter_text_metrics": payload.get("adapter_text_metrics"),
+            "base_overlap_metrics": payload.get("base_overlap_metrics"),
+            "adapter_overlap_metrics": payload.get("adapter_overlap_metrics"),
+        }
 
     @app.post("/generate")
     def generate(body: GenerateBody, response: Response):
