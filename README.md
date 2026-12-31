@@ -26,7 +26,7 @@ kiln keeps that loop small enough to run on a laptop with no NVIDIA GPU.
 JSONL instructions  ->  inspect (duplicates, length, prompt mix)
                     ->  prepare (format, split, tokenize stats)
                     ->  LoRA train (PEFT on distilgpt2; tiny-gpt2 for smoke tests)
-                    ->  evaluate (val loss + prompt suite + text metrics)
+                    ->  evaluate (val loss, prompt suite, text metrics, held-out overlap)
                     ->  serve (FastAPI + side-by-side UI)
 ```
 
@@ -155,7 +155,7 @@ Smoke train (`configs/smoke.yaml`, tiny-gpt2, 8 steps) is for tests and first-ru
 
 - LoRA trains a small set of adapter weights instead of the full backbone. The demo config evaluates validation loss every 40 steps and writes `loss_history.json` beside the adapter. `python -m kiln runs` reprints that summary.
 - The instruction set is original, bundled under `data/`, and written in a concise study-tutor voice. `inspect` checks duplicates and length before `prepare`. Dataset card: [data/CARD.md](data/CARD.md).
-- Evaluation reports validation loss for the base model and the adapter, plus a fixed prompt suite with side-by-side generations and reference-free text metrics (distinct-1, distinct-2, repetition rate, completion length).
+- Evaluation reports validation loss and perplexity for the base model and the adapter, plus a fixed prompt suite with side-by-side generations, reference-free text metrics, and held-out overlap against gold answers (exact match, token F1, LCS F1).
 - Serving exposes `GET /health`, `GET /prompts`, and `POST /generate` for the base model and the adapter.
 - The workshop UI fires the same prompt at both chambers, streams tokens as they arrive, and shows the decode settings plus live distinct-1 and repetition for each completion.
 
