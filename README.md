@@ -90,6 +90,8 @@ python -m kiln runs --config configs/demo.yaml
 python -m kiln evaluate --config configs/demo.yaml
 python -m kiln serve --config configs/demo.yaml
 python -m kiln generate --config configs/demo.yaml --prompt "Explain what a hash map is."
+python -m kiln templates
+python -m kiln templates --id explain-topic --field topic="a hash map"
 ```
 
 ## API
@@ -98,6 +100,7 @@ python -m kiln generate --config configs/demo.yaml --prompt "Explain what a hash
 - `GET /ready` reports whether a generator is loaded.
 - `GET /metrics` reports request counts, generate calls, last latency, and the last request id.
 - `GET /prompts` returns the fixed eval suite used by the workshop chips.
+- `GET /templates` lists named prompt templates. `POST /templates/render` fills one template and returns the instruction text.
 - `GET /dataset` returns tokenizer-free quality stats for the bundled instruction file.
 - `GET /eval` returns the last local eval snapshot when `artifacts/eval_metrics.json` exists.
 - `POST /generate` accepts `prompt`, `max_tokens`, `min_tokens`, `temperature`, `top_k`, `top_p`, `repetition_penalty`, `no_repeat_ngram_size`, `seed`, `stop`, `variant` (`base` or `adapter`), and `stream`.
