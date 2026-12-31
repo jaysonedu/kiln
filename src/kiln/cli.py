@@ -10,7 +10,7 @@ from pathlib import Path
 from kiln.config import DEFAULT_CONFIG, load_config
 from kiln.data import prepare_dataset
 from kiln.evaluate import evaluate_config
-from kiln.generate import GenerationRequest, Generator
+from kiln.generate import DEFAULT_REPETITION_PENALTY, DEFAULT_STOP, DEFAULT_TOP_P, GenerationRequest, Generator
 from kiln.paths import DEFAULT_INSTRUCTIONS, DEFAULT_STATS, DEFAULT_TRAIN, DEFAULT_VAL
 from kiln.serve import create_app, load_generator
 from kiln.train import train_lora
@@ -53,6 +53,20 @@ def build_parser() -> argparse.ArgumentParser:
     generate.add_argument("--variant", choices=("base", "adapter"), default="adapter")
     generate.add_argument("--max-tokens", type=int, default=64)
     generate.add_argument("--temperature", type=float, default=0.8)
+    generate.add_argument("--top-k", type=int, default=50)
+    generate.add_argument("--top-p", type=float, default=DEFAULT_TOP_P)
+    generate.add_argument("--repetition-penalty", type=float, default=DEFAULT_REPETITION_PENALTY)
+    generate.add_argument(
+        "--stop",
+        action="append",
+        default=None,
+        help="Stop sequence. Repeat the flag for more than one. Defaults to a second instruction header and a blank line.",
+    )
+    generate.add_argument(
+        "--no-stop",
+        action="store_true",
+        help="Disable default stop sequences.",
+    )
     return parser
 
 
@@ -110,12 +124,22 @@ def main(argv: list[str] | None = None) -> int:
         config = load_config(args.config)
         adapter = str(config.output_dir) if config.output_dir.exists() else None
         generator = Generator(model_name=config.model_name, adapter_dir=adapter)
+        if args.no_stop:
+            stop: tuple[str, ...] = ()
+        elif args.stop:
+            stop = tuple(args.stop)
+        else:
+            stop = DEFAULT_STOP
         text = generator.generate(
             GenerationRequest(
                 prompt=args.prompt,
                 max_tokens=args.max_tokens,
                 temperature=args.temperature,
                 variant=args.variant,
+                top_k=args.top_k,
+                top_p=args.top_p,
+                repetition_penalty=args.repetition_penalty,
+                stop=stop,
             )
         )
         sys.stdout.write(text)

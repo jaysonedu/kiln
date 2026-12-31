@@ -9,7 +9,15 @@ from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from kiln.generate import GenerationRequest, Generator, StubGenerator, Variant
+from kiln.generate import (
+    DEFAULT_REPETITION_PENALTY,
+    DEFAULT_STOP,
+    DEFAULT_TOP_P,
+    GenerationRequest,
+    Generator,
+    StubGenerator,
+    Variant,
+)
 from kiln.paths import REPO_ROOT
 
 UI_DIR = REPO_ROOT / "ui"
@@ -22,6 +30,9 @@ class GenerateBody(BaseModel):
     variant: Variant = "adapter"
     stream: bool = False
     top_k: int = Field(default=50, ge=0, le=200)
+    top_p: float = Field(default=DEFAULT_TOP_P, ge=0.0, le=1.0)
+    repetition_penalty: float = Field(default=DEFAULT_REPETITION_PENALTY, ge=0.1, le=2.5)
+    stop: list[str] = Field(default_factory=lambda: list(DEFAULT_STOP))
 
 
 def create_app(generator: Any | None = None) -> FastAPI:
@@ -49,6 +60,9 @@ def create_app(generator: Any | None = None) -> FastAPI:
             temperature=body.temperature,
             variant=body.variant,
             top_k=body.top_k,
+            top_p=body.top_p,
+            repetition_penalty=body.repetition_penalty,
+            stop=tuple(body.stop),
         )
         try:
             if body.stream:
@@ -62,6 +76,10 @@ def create_app(generator: Any | None = None) -> FastAPI:
             "text": text,
             "max_tokens": body.max_tokens,
             "temperature": body.temperature,
+            "top_k": body.top_k,
+            "top_p": body.top_p,
+            "repetition_penalty": body.repetition_penalty,
+            "stop": list(request.stop),
         }
 
     return app

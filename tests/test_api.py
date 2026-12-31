@@ -58,3 +58,49 @@ def test_generate_rejects_empty_prompt() -> None:
     client = TestClient(build_stub_app())
     response = client.post("/generate", json={"prompt": ""})
     assert response.status_code == 422
+
+
+def test_generate_accepts_decode_controls() -> None:
+    client = TestClient(build_stub_app())
+    response = client.post(
+        "/generate",
+        json={
+            "prompt": "Explain what a hash map is.",
+            "max_tokens": 16,
+            "temperature": 0.2,
+            "variant": "base",
+            "stream": False,
+            "top_k": 20,
+            "top_p": 0.9,
+            "repetition_penalty": 1.2,
+            "stop": ["### Instruction:"],
+        },
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["top_p"] == 0.9
+    assert payload["repetition_penalty"] == 1.2
+    assert payload["top_k"] == 20
+    assert payload["stop"] == ["### Instruction:"]
+    assert "top_p=0.9" in payload["text"]
+    assert "rp=1.2" in payload["text"]
+    assert "AFTER-STOP" not in payload["text"]
+    assert "### Instruction:" not in payload["text"]
+
+
+def test_generate_rejects_invalid_top_p() -> None:
+    client = TestClient(build_stub_app())
+    response = client.post(
+        "/generate",
+        json={"prompt": "What is LoRA?", "top_p": 1.5},
+    )
+    assert response.status_code == 422
+
+
+def test_index_exposes_decode_controls() -> None:
+    client = TestClient(build_stub_app())
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "repetition-penalty" in response.text
+    assert "top-p" in response.text
+    assert "Stop sequences" in response.text
