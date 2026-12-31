@@ -93,6 +93,7 @@ python -m kiln generate --config configs/demo.yaml --prompt "Explain what a hash
 python -m kiln templates
 python -m kiln templates --id explain-topic --field topic="a hash map"
 python -m kiln batch --stub --input data/batch_prompts.jsonl --output artifacts/batch.jsonl
+python -m kiln compare --input artifacts/batch.jsonl --output artifacts/compare.json
 ```
 
 ## API
@@ -106,6 +107,7 @@ python -m kiln batch --stub --input data/batch_prompts.jsonl --output artifacts/
 - `GET /eval` returns the last local eval snapshot when `artifacts/eval_metrics.json` exists.
 - `POST /generate` accepts `prompt`, `max_tokens`, `min_tokens`, `temperature`, `top_k`, `top_p`, `repetition_penalty`, `no_repeat_ngram_size`, `seed`, `stop`, `variant` (`base` or `adapter`), and `stream`.
 - `POST /generate/batch` accepts up to 8 prompts and returns one row per prompt for `base`, `adapter`, or `both`.
+- `POST /compare` generates both chambers for up to 8 prompts and marks a winner from repetition rate, then distinct-1.
 
 Default demo decoding uses `repetition_penalty=1.2` and stops on a second `### Instruction:` or a blank line.
 
