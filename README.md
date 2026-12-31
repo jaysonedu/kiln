@@ -94,6 +94,7 @@ python -m kiln templates
 python -m kiln templates --id explain-topic --field topic="a hash map"
 python -m kiln batch --stub --input data/batch_prompts.jsonl --output artifacts/batch.jsonl
 python -m kiln compare --input artifacts/batch.jsonl --output artifacts/compare.json
+python -m kiln export --format csv --output artifacts/eval_export.csv
 ```
 
 ## API
@@ -105,6 +106,7 @@ python -m kiln compare --input artifacts/batch.jsonl --output artifacts/compare.
 - `GET /templates` lists named prompt templates. `POST /templates/render` fills one template and returns the instruction text.
 - `GET /dataset` returns tokenizer-free quality stats for the bundled instruction file.
 - `GET /eval` returns the last local eval snapshot when `artifacts/eval_metrics.json` exists.
+- `GET /eval/export?format=json|md|csv` downloads that snapshot. Missing metrics return 404.
 - `POST /generate` accepts `prompt`, `max_tokens`, `min_tokens`, `temperature`, `top_k`, `top_p`, `repetition_penalty`, `no_repeat_ngram_size`, `seed`, `stop`, `variant` (`base` or `adapter`), and `stream`.
 - `POST /generate/batch` accepts up to 8 prompts and returns one row per prompt for `base`, `adapter`, or `both`.
 - `POST /compare` generates both chambers for up to 8 prompts and marks a winner from repetition rate, then distinct-1.

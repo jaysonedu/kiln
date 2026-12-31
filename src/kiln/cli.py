@@ -11,7 +11,8 @@ from kiln.batch import generate_batch, load_prompts, write_jsonl
 from kiln.compare import compare_rows, load_batch_rows
 from kiln.config import DEFAULT_CONFIG, load_config
 from kiln.data import prepare_dataset
-from kiln.evaluate import evaluate_config
+from kiln.evaluate import DEFAULT_METRICS, evaluate_config
+from kiln.export import load_metrics, write_export
 from kiln.generate import (
     DEFAULT_REPETITION_PENALTY,
     DEFAULT_STOP,
@@ -94,6 +95,11 @@ def build_parser() -> argparse.ArgumentParser:
     compare = sub.add_parser("compare", help="Compare base and adapter rows from a batch JSONL file.")
     compare.add_argument("--input", type=Path, default=Path("artifacts/batch.jsonl"))
     compare.add_argument("--output", type=Path, default=Path("artifacts/compare.json"))
+
+    export = sub.add_parser("export", help="Export the last eval metrics as JSON, Markdown, or CSV.")
+    export.add_argument("--format", choices=("json", "md", "csv"), default="md")
+    export.add_argument("--input", type=Path, default=DEFAULT_METRICS)
+    export.add_argument("--output", type=Path, default=None)
 
     generate = sub.add_parser("generate", help="Generate one completion from the CLI.")
     generate.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
@@ -223,6 +229,18 @@ def main(argv: list[str] | None = None) -> int:
         )
         write_jsonl(args.output, rows)
         json.dump({"count": len(rows), "output": str(args.output)}, sys.stdout, indent=2)
+        sys.stdout.write("\n")
+        return 0
+    if args.command == "export":
+        try:
+            metrics = load_metrics(args.input)
+        except FileNotFoundError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        suffix = {"json": ".json", "md": ".md", "csv": ".csv"}[args.format]
+        output = args.output or Path("artifacts") / f"eval_export{suffix}"
+        write_export(metrics, args.format, output)
+        json.dump({"format": args.format, "output": str(output)}, sys.stdout, indent=2)
         sys.stdout.write("\n")
         return 0
     if args.command == "compare":

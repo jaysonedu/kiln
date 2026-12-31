@@ -7,7 +7,7 @@ import time
 import uuid
 from typing import Any, Iterator, Literal
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -25,6 +25,7 @@ from kiln.batch import MAX_BATCH, generate_batch
 from kiln.compare import compare_prompts
 from kiln.data import load_jsonl
 from kiln.evaluate import DEFAULT_METRICS
+from kiln.export import load_metrics, render_export
 from kiln.inspect import inspect_examples
 from kiln.paths import DEFAULT_INSTRUCTIONS, REPO_ROOT
 from kiln.prompts import EVAL_PROMPTS
@@ -179,6 +180,26 @@ def create_app(generator: Any | None = None) -> FastAPI:
             "base_overlap_metrics": payload.get("base_overlap_metrics"),
             "adapter_overlap_metrics": payload.get("adapter_overlap_metrics"),
         }
+
+    @app.get("/eval/export")
+    def eval_export(format: Literal["json", "md", "csv"] = Query(default="json")) -> Response:
+        try:
+            metrics = load_metrics(DEFAULT_METRICS)
+            body = render_export(metrics, format)
+        except FileNotFoundError as exc:
+            raise HTTPException(
+                status_code=404,
+                detail="No eval metrics yet. Run python -m kiln evaluate first.",
+            ) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        media = {"json": "application/json", "md": "text/markdown", "csv": "text/csv"}[format]
+        filename = f"kiln-eval.{format}"
+        return Response(
+            content=body,
+            media_type=media,
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
 
     @app.post("/compare")
     def compare_endpoint(body: BatchBody) -> dict[str, Any]:
