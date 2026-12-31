@@ -84,6 +84,30 @@ def test_generate_accepts_decode_controls() -> None:
     assert payload["stop"] == ["### Instruction:"]
     assert "top_p=0.9" in payload["text"]
     assert "rp=1.2" in payload["text"]
+
+
+def test_generate_accepts_seed_ngram_and_min_tokens() -> None:
+    client = TestClient(build_stub_app())
+    response = client.post(
+        "/generate",
+        json={
+            "prompt": "What is LoRA?",
+            "variant": "adapter",
+            "max_tokens": 16,
+            "temperature": 0.0,
+            "seed": 17,
+            "no_repeat_ngram_size": 3,
+            "min_tokens": 4,
+            "stop": [],
+        },
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["seed"] == 17
+    assert payload["no_repeat_ngram_size"] == 3
+    assert payload["min_tokens"] == 4
+    assert "seed=17" in payload["text"]
+    assert "ngram=3" in payload["text"]
     assert "AFTER-STOP" not in payload["text"]
     assert "### Instruction:" not in payload["text"]
 
@@ -104,6 +128,9 @@ def test_index_exposes_decode_controls() -> None:
     assert "repetition-penalty" in response.text
     assert "top-p" in response.text
     assert "Stop sequences" in response.text
+    assert "no-repeat-ngram" in response.text
+    assert "min-tokens" in response.text
+    assert 'id="seed"' in response.text
 
 
 def test_prompts_returns_eval_suite() -> None:

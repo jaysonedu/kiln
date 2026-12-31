@@ -58,9 +58,9 @@ FastAPI loads the tokenizer and either the base model or the base model plus ada
 
 - `GET /health` reports process status and which variants are available.
 - `GET /prompts` returns the fixed eval suite.
-- `POST /generate` accepts a prompt, `max_tokens`, `temperature`, `top_k`, `top_p`, `repetition_penalty`, `stop`, and a model variant (`base` or `adapter`). Streaming is supported when the client asks for it.
+- `POST /generate` accepts a prompt, `max_tokens`, `min_tokens`, `temperature`, `top_k`, `top_p`, `repetition_penalty`, `no_repeat_ngram_size`, `seed`, `stop`, and a model variant (`base` or `adapter`). Streaming is supported when the client asks for it. Defaults keep n-gram blocking and the seed unset so earlier greedy eval reports stay comparable.
 
-The workshop UI sends the same prompt to both variants and shows the two completions side by side. Prompt chips fill the work order from the eval suite. Copy buttons sit under each chamber. After a firing, the page shows the decode settings that were used and live distinct-1 / repetition scores for each completion. FastAPI serves that UI at `/` and the JSON API at `/health`, `/prompts`, and `/generate`.
+The workshop UI sends the same prompt to both variants and shows the two completions side by side. Prompt chips fill the work order from the eval suite. Decode controls include temperature, max tokens, top-p, repetition penalty, min tokens, no-repeat n-gram size, an optional seed, and stop sequences. Copy buttons sit under each chamber. After a firing, the page shows the decode settings that were used and live distinct-1 / repetition scores for each completion. FastAPI serves that UI at `/` and the JSON API at `/health`, `/prompts`, and `/generate`.
 
 ## CPU constraints
 

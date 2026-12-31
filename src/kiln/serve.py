@@ -34,6 +34,9 @@ class GenerateBody(BaseModel):
     top_p: float = Field(default=DEFAULT_TOP_P, ge=0.0, le=1.0)
     repetition_penalty: float = Field(default=DEFAULT_REPETITION_PENALTY, ge=0.1, le=2.5)
     stop: list[str] = Field(default_factory=lambda: list(DEFAULT_STOP))
+    seed: int | None = Field(default=None, ge=0)
+    no_repeat_ngram_size: int = Field(default=0, ge=0, le=8)
+    min_tokens: int = Field(default=0, ge=0, le=256)
 
 
 def create_app(generator: Any | None = None) -> FastAPI:
@@ -68,6 +71,9 @@ def create_app(generator: Any | None = None) -> FastAPI:
             top_p=body.top_p,
             repetition_penalty=body.repetition_penalty,
             stop=tuple(body.stop),
+            seed=body.seed,
+            no_repeat_ngram_size=body.no_repeat_ngram_size,
+            min_tokens=body.min_tokens,
         )
         try:
             if body.stream:
@@ -85,6 +91,9 @@ def create_app(generator: Any | None = None) -> FastAPI:
             "top_p": body.top_p,
             "repetition_penalty": body.repetition_penalty,
             "stop": list(request.stop),
+            "seed": request.seed,
+            "no_repeat_ngram_size": request.no_repeat_ngram_size,
+            "min_tokens": request.min_tokens,
         }
 
     return app

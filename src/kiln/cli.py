@@ -71,6 +71,14 @@ def build_parser() -> argparse.ArgumentParser:
     generate.add_argument("--top-k", type=int, default=50)
     generate.add_argument("--top-p", type=float, default=DEFAULT_TOP_P)
     generate.add_argument("--repetition-penalty", type=float, default=DEFAULT_REPETITION_PENALTY)
+    generate.add_argument("--seed", type=int, default=None, help="Optional RNG seed for sampled decoding.")
+    generate.add_argument(
+        "--no-repeat-ngram-size",
+        type=int,
+        default=0,
+        help="Block repeated n-grams of this size. 0 disables the constraint.",
+    )
+    generate.add_argument("--min-tokens", type=int, default=0, help="Minimum new tokens before EOS is allowed.")
     generate.add_argument(
         "--stop",
         action="append",
@@ -167,6 +175,9 @@ def main(argv: list[str] | None = None) -> int:
                 top_p=args.top_p,
                 repetition_penalty=args.repetition_penalty,
                 stop=stop,
+                seed=args.seed,
+                no_repeat_ngram_size=args.no_repeat_ngram_size,
+                min_tokens=args.min_tokens,
             )
         )
         sys.stdout.write(text)

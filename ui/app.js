@@ -9,10 +9,15 @@ const temperature = document.getElementById("temperature");
 const maxTokens = document.getElementById("max-tokens");
 const topP = document.getElementById("top-p");
 const repetitionPenalty = document.getElementById("repetition-penalty");
+const minTokens = document.getElementById("min-tokens");
+const noRepeatNgram = document.getElementById("no-repeat-ngram");
+const seedInput = document.getElementById("seed");
 const temperatureOut = document.getElementById("temperature-out");
 const maxTokensOut = document.getElementById("max-tokens-out");
 const topPOut = document.getElementById("top-p-out");
 const repetitionPenaltyOut = document.getElementById("repetition-penalty-out");
+const minTokensOut = document.getElementById("min-tokens-out");
+const noRepeatNgramOut = document.getElementById("no-repeat-ngram-out");
 const stopInstruction = document.getElementById("stop-instruction");
 const stopBlank = document.getElementById("stop-blank");
 const outBase = document.getElementById("out-base");
@@ -43,6 +48,12 @@ topP.addEventListener("input", () => {
 repetitionPenalty.addEventListener("input", () => {
   repetitionPenaltyOut.value = Number(repetitionPenalty.value).toFixed(2);
 });
+minTokens.addEventListener("input", () => {
+  minTokensOut.value = minTokens.value;
+});
+noRepeatNgram.addEventListener("input", () => {
+  noRepeatNgramOut.value = noRepeatNgram.value;
+});
 
 function selectedStops() {
   const stops = [];
@@ -57,6 +68,9 @@ function currentDecodeSettings() {
     max_tokens: Number(maxTokens.value),
     top_p: Number(topP.value),
     repetition_penalty: Number(repetitionPenalty.value),
+    min_tokens: Number(minTokens.value),
+    no_repeat_ngram_size: Number(noRepeatNgram.value),
+    seed: seedInput.value === "" ? null : Number(seedInput.value),
     stop: selectedStops(),
   };
 }
@@ -70,6 +84,8 @@ function showDecodeSettings(settings) {
   decodeUsed.textContent =
     `Used: temperature ${settings.temperature}, max tokens ${settings.max_tokens}, ` +
     `top-p ${settings.top_p.toFixed(2)}, repetition penalty ${settings.repetition_penalty.toFixed(2)}, ` +
+    `min tokens ${settings.min_tokens}, no-repeat n-gram ${settings.no_repeat_ngram_size}, ` +
+    `seed ${settings.seed === null ? "none" : settings.seed}, ` +
     `stop ${formatStops(settings.stop)}`;
 }
 
@@ -176,6 +192,9 @@ async function generate(variant, prompt, settings) {
       max_tokens: settings.max_tokens,
       top_p: settings.top_p,
       repetition_penalty: settings.repetition_penalty,
+      min_tokens: settings.min_tokens,
+      no_repeat_ngram_size: settings.no_repeat_ngram_size,
+      seed: settings.seed,
       stop: settings.stop,
     }),
   });

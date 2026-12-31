@@ -96,7 +96,7 @@ python -m kiln generate --config configs/demo.yaml --prompt "Explain what a hash
 
 - `GET /health` reports model name, device, and whether an adapter loaded.
 - `GET /prompts` returns the fixed eval suite used by the workshop chips.
-- `POST /generate` accepts `prompt`, `max_tokens`, `temperature`, `top_k`, `top_p`, `repetition_penalty`, `stop`, `variant` (`base` or `adapter`), and `stream`.
+- `POST /generate` accepts `prompt`, `max_tokens`, `min_tokens`, `temperature`, `top_k`, `top_p`, `repetition_penalty`, `no_repeat_ngram_size`, `seed`, `stop`, `variant` (`base` or `adapter`), and `stream`.
 
 Default demo decoding uses `repetition_penalty=1.2` and stops on a second `### Instruction:` or a blank line.
 

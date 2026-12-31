@@ -63,6 +63,9 @@ class GenerationRequest:
     top_p: float = DEFAULT_TOP_P
     repetition_penalty: float = DEFAULT_REPETITION_PENALTY
     stop: tuple[str, ...] = field(default_factory=lambda: DEFAULT_STOP)
+    seed: int | None = None
+    no_repeat_ngram_size: int = 0
+    min_tokens: int = 0
 
     def __post_init__(self) -> None:
         self.stop = normalize_stop(self.stop)
@@ -70,6 +73,14 @@ class GenerationRequest:
             raise ValueError("repetition_penalty must be positive")
         if not 0.0 <= self.top_p <= 1.0:
             raise ValueError("top_p must be between 0 and 1")
+        if self.no_repeat_ngram_size < 0:
+            raise ValueError("no_repeat_ngram_size must be >= 0")
+        if self.min_tokens < 0:
+            raise ValueError("min_tokens must be >= 0")
+        if self.min_tokens > self.max_tokens:
+            raise ValueError("min_tokens must be <= max_tokens")
+        if self.seed is not None and self.seed < 0:
+            raise ValueError("seed must be >= 0")
 
 
 class Generator:
@@ -122,15 +133,19 @@ class Generator:
             skip_prompt=True,
             skip_special_tokens=True,
         )
+        if request.seed is not None:
+            self._torch.manual_seed(request.seed)
         do_sample = request.temperature > 0
         kwargs = dict(
             **encoded,
             max_new_tokens=max(1, request.max_tokens),
+            min_new_tokens=request.min_tokens if request.min_tokens > 0 else None,
             do_sample=do_sample,
             temperature=max(request.temperature, 1e-5) if do_sample else None,
             top_k=request.top_k if do_sample else None,
             top_p=request.top_p if do_sample else None,
             repetition_penalty=request.repetition_penalty,
+            no_repeat_ngram_size=request.no_repeat_ngram_size if request.no_repeat_ngram_size > 0 else None,
             pad_token_id=self.tokenizer.pad_token_id,
             eos_token_id=self.tokenizer.eos_token_id,
             streamer=streamer,
@@ -216,7 +231,8 @@ class StubGenerator:
         text = (
             f"[{request.variant}] {request.prompt.strip()} "
             f"(t={request.temperature}, n={request.max_tokens}, "
-            f"top_p={request.top_p}, rp={request.repetition_penalty})"
+            f"top_p={request.top_p}, rp={request.repetition_penalty}, "
+            f"seed={request.seed}, ngram={request.no_repeat_ngram_size}, min={request.min_tokens})"
         )
         if request.stop:
             text += request.stop[0] + " AFTER-STOP"

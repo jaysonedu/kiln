@@ -176,6 +176,16 @@ fieldset label {
   font-family: Consolas, "Courier New", monospace;
 }
 
+.slider input[type="number"] {
+  width: 100%;
+  margin-top: 6px;
+  padding: 8px;
+  border: 1px solid #4a372c;
+  background: #1b1511;
+  color: var(--paper);
+  font: 14px/1.3 Consolas, "Courier New", monospace;
+}
+
 button {
   appearance: none;
   border: 0;
