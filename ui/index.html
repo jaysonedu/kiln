@@ -43,7 +43,25 @@
             <input id="max-tokens" type="range" min="8" max="96" step="4" value="40" />
             <output id="max-tokens-out">40</output>
           </label>
+
+          <label class="slider">
+            Top-p
+            <input id="top-p" type="range" min="0.1" max="1" step="0.05" value="1" />
+            <output id="top-p-out">1.00</output>
+          </label>
+
+          <label class="slider">
+            Repetition penalty
+            <input id="repetition-penalty" type="range" min="1" max="1.8" step="0.05" value="1.2" />
+            <output id="repetition-penalty-out">1.20</output>
+          </label>
         </div>
+
+        <fieldset class="stops">
+          <legend>Stop sequences</legend>
+          <label><input id="stop-instruction" type="checkbox" checked /> second <code>### Instruction:</code></label>
+          <label><input id="stop-blank" type="checkbox" checked /> blank line</label>
+        </fieldset>
 
         <button type="submit" id="fire">Fire both chambers</button>
       </form>

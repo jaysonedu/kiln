@@ -4,8 +4,14 @@ const fireBtn = document.getElementById("fire");
 const chambers = document.getElementById("chambers");
 const temperature = document.getElementById("temperature");
 const maxTokens = document.getElementById("max-tokens");
+const topP = document.getElementById("top-p");
+const repetitionPenalty = document.getElementById("repetition-penalty");
 const temperatureOut = document.getElementById("temperature-out");
 const maxTokensOut = document.getElementById("max-tokens-out");
+const topPOut = document.getElementById("top-p-out");
+const repetitionPenaltyOut = document.getElementById("repetition-penalty-out");
+const stopInstruction = document.getElementById("stop-instruction");
+const stopBlank = document.getElementById("stop-blank");
 const outBase = document.getElementById("out-base");
 const outAdapter = document.getElementById("out-adapter");
 
@@ -15,6 +21,19 @@ temperature.addEventListener("input", () => {
 maxTokens.addEventListener("input", () => {
   maxTokensOut.value = maxTokens.value;
 });
+topP.addEventListener("input", () => {
+  topPOut.value = Number(topP.value).toFixed(2);
+});
+repetitionPenalty.addEventListener("input", () => {
+  repetitionPenaltyOut.value = Number(repetitionPenalty.value).toFixed(2);
+});
+
+function selectedStops() {
+  const stops = [];
+  if (stopInstruction.checked) stops.push("### Instruction:");
+  if (stopBlank.checked) stops.push("\n\n");
+  return stops;
+}
 
 async function refreshHealth() {
   try {
@@ -52,6 +71,9 @@ async function generate(variant, prompt) {
       stream: true,
       temperature: Number(temperature.value),
       max_tokens: Number(maxTokens.value),
+      top_p: Number(topP.value),
+      repetition_penalty: Number(repetitionPenalty.value),
+      stop: selectedStops(),
     }),
   });
   if (!response.ok) {

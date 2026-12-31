@@ -110,6 +110,24 @@ textarea {
   margin: 16px 0;
 }
 
+.stops {
+  margin: 0 0 16px;
+}
+
+.stops label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 16px 0 0;
+  color: var(--paper);
+  font-family: inherit;
+}
+
+.stops code {
+  font-family: Consolas, "Courier New", monospace;
+  color: var(--clay);
+}
+
 fieldset {
   margin: 0;
   padding: 10px 12px;
