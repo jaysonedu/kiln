@@ -19,6 +19,7 @@ from kiln.generate import (
     Variant,
 )
 from kiln.paths import REPO_ROOT
+from kiln.prompts import EVAL_PROMPTS
 
 UI_DIR = REPO_ROOT / "ui"
 
@@ -50,6 +51,10 @@ def create_app(generator: Any | None = None) -> FastAPI:
     def health() -> dict[str, Any]:
         engine = _engine(app)
         return engine.health()
+
+    @app.get("/prompts")
+    def prompts() -> dict[str, Any]:
+        return {"prompts": list(EVAL_PROMPTS)}
 
     @app.post("/generate")
     def generate(body: GenerateBody):
