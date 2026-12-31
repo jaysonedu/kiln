@@ -102,8 +102,8 @@ def _render_report(metrics: dict[str, Any]) -> str:
     lines = [
         "# kiln eval report",
         "",
-        "tiny-gpt2 is a randomly initialized toy checkpoint. This report records pipeline outputs,",
-        "not a claim that the adapted model is a useful tutor.",
+        "This report records pipeline outputs from a short CPU LoRA run.",
+        "It is not a claim that the adapted model is a useful tutor.",
         "",
         f"- Model: `{metrics['model_name']}`",
         f"- Adapter: `{metrics['adapter_dir']}`",
