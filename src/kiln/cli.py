@@ -15,6 +15,7 @@ from kiln.history import load_run
 from kiln.inspect import DEFAULT_QUALITY, inspect_dataset
 from kiln.paths import DEFAULT_INSTRUCTIONS, DEFAULT_STATS, DEFAULT_TRAIN, DEFAULT_VAL
 from kiln.serve import create_app, load_generator
+from kiln.templates import list_templates, render_template
 from kiln.train import train_lora
 
 
@@ -61,6 +62,16 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
     serve.add_argument("--stub", action="store_true", help="Serve a deterministic stub generator.")
+
+    templates = sub.add_parser("templates", help="List prompt templates or render one into an instruction.")
+    templates.add_argument("--id", dest="template_id", default=None, help="Template id to render.")
+    templates.add_argument(
+        "--field",
+        action="append",
+        default=[],
+        metavar="NAME=VALUE",
+        help="Template field. Repeat for each required field.",
+    )
 
     generate = sub.add_parser("generate", help="Generate one completion from the CLI.")
     generate.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
@@ -154,6 +165,24 @@ def main(argv: list[str] | None = None) -> int:
             adapter = str(config.output_dir) if config.output_dir.exists() else None
             app = create_app(load_generator(config.model_name, adapter))
         uvicorn.run(app, host=args.host, port=args.port)
+        return 0
+    if args.command == "templates":
+        if not args.template_id:
+            json.dump({"templates": list_templates()}, sys.stdout, indent=2)
+            sys.stdout.write("\n")
+            return 0
+        values: dict[str, str] = {}
+        for item in args.field:
+            if "=" not in item:
+                parser.error(f"field must look like NAME=VALUE, got {item}")
+            name, value = item.split("=", 1)
+            values[name] = value
+        try:
+            prompt = render_template(args.template_id, values)
+        except (KeyError, ValueError) as exc:
+            parser.error(str(exc))
+        json.dump({"id": args.template_id, "prompt": prompt}, sys.stdout, indent=2)
+        sys.stdout.write("\n")
         return 0
     if args.command == "generate":
         config = load_config(args.config)

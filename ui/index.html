@@ -37,6 +37,13 @@
 
       <form id="order" class="order">
         <label for="prompt">Work order</label>
+        <div class="templates">
+          <label for="template-id">Prompt template</label>
+          <select id="template-id"></select>
+          <div id="template-fields" class="template-fields"></div>
+          <button type="button" id="apply-template">Use template</button>
+          <p id="template-status" class="decode-used">Pick a template, fill its fields, and load the prompt.</p>
+        </div>
         <div id="presets" class="presets" aria-label="Eval suite prompts"></div>
         <textarea id="prompt" name="prompt" rows="4" required>Explain what a hash map is.</textarea>
 

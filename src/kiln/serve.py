@@ -26,6 +26,7 @@ from kiln.evaluate import DEFAULT_METRICS
 from kiln.inspect import inspect_examples
 from kiln.paths import DEFAULT_INSTRUCTIONS, REPO_ROOT
 from kiln.prompts import EVAL_PROMPTS
+from kiln.templates import list_templates, render_template
 
 UI_DIR = REPO_ROOT / "ui"
 
@@ -50,6 +51,11 @@ class ServeStats:
             "last_latency_ms": self.last_latency_ms,
             "last_request_id": self.last_request_id,
         }
+
+
+class TemplateRenderBody(BaseModel):
+    id: str = Field(min_length=1)
+    fields: dict[str, str] = Field(default_factory=dict)
 
 
 class GenerateBody(BaseModel):
@@ -115,6 +121,20 @@ def create_app(generator: Any | None = None) -> FastAPI:
     @app.get("/prompts")
     def prompts() -> dict[str, Any]:
         return {"prompts": list(EVAL_PROMPTS)}
+
+    @app.get("/templates")
+    def templates() -> dict[str, Any]:
+        return {"templates": list_templates()}
+
+    @app.post("/templates/render")
+    def render(body: TemplateRenderBody) -> dict[str, Any]:
+        try:
+            prompt = render_template(body.id, body.fields)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=f"unknown template: {body.id}") from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {"id": body.id, "prompt": prompt, "fields": body.fields}
 
     @app.get("/dataset")
     def dataset() -> dict[str, Any]:

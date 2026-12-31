@@ -29,6 +29,11 @@ const evalSummary = document.getElementById("eval-summary");
 const serveSummary = document.getElementById("serve-summary");
 const historyList = document.getElementById("history-list");
 const firingHistory = [];
+const templateSelect = document.getElementById("template-id");
+const templateFields = document.getElementById("template-fields");
+const applyTemplate = document.getElementById("apply-template");
+const templateStatus = document.getElementById("template-status");
+let loadedTemplates = [];
 
 const FALLBACK_PROMPTS = [
   "Explain what a hash map is.",
@@ -207,6 +212,72 @@ function renderPresets(prompts) {
   });
 }
 
+function selectedTemplate() {
+  return loadedTemplates.find((item) => item.id === templateSelect.value) || null;
+}
+
+function renderTemplateFields() {
+  const template = selectedTemplate();
+  templateFields.replaceChildren();
+  if (!template) return;
+  template.fields.forEach((field) => {
+    const input = document.createElement("input");
+    input.type = "text";
+    input.name = field;
+    input.placeholder = field;
+    input.setAttribute("aria-label", field);
+    templateFields.appendChild(input);
+  });
+}
+
+async function loadTemplates() {
+  try {
+    const response = await fetch("/templates");
+    const payload = await response.json();
+    loadedTemplates = payload.templates || [];
+  } catch (error) {
+    loadedTemplates = [];
+  }
+  templateSelect.replaceChildren();
+  loadedTemplates.forEach((item) => {
+    const option = document.createElement("option");
+    option.value = item.id;
+    option.textContent = item.title;
+    templateSelect.appendChild(option);
+  });
+  renderTemplateFields();
+}
+
+templateSelect.addEventListener("change", renderTemplateFields);
+applyTemplate.addEventListener("click", async () => {
+  const template = selectedTemplate();
+  if (!template) {
+    templateStatus.textContent = "No template is loaded.";
+    return;
+  }
+  const fields = {};
+  templateFields.querySelectorAll("input").forEach((input) => {
+    fields[input.name] = input.value;
+  });
+  try {
+    const response = await fetch("/templates/render", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: template.id, fields }),
+    });
+    const payload = await response.json();
+    if (!response.ok) {
+      templateStatus.textContent = payload.detail || "Template render failed.";
+      return;
+    }
+    promptEl.value = payload.prompt;
+    templateStatus.textContent = `Loaded ${template.title}.`;
+    promptEl.focus();
+  } catch (error) {
+    templateStatus.textContent = "Template render failed.";
+  }
+});
+
 async function loadPresets() {
   try {
     const response = await fetch("/prompts");
@@ -326,3 +397,4 @@ applyView("both");
 refreshHealth();
 refreshInspect();
 loadPresets();
+loadTemplates();

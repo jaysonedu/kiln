@@ -13,6 +13,24 @@ def test_index_serves_workshop_ui() -> None:
     assert "both chambers" in response.text.lower() or "Fire both chambers" in response.text
 
 
+def test_templates_list_and_render() -> None:
+    client = TestClient(build_stub_app())
+    listed = client.get("/templates")
+    assert listed.status_code == 200
+    ids = [item["id"] for item in listed.json()["templates"]]
+    assert "explain-topic" in ids
+    rendered = client.post(
+        "/templates/render",
+        json={"id": "explain-topic", "fields": {"topic": "a hash map"}},
+    )
+    assert rendered.status_code == 200
+    assert rendered.json()["prompt"] == "Explain a hash map in plain language."
+    missing = client.post("/templates/render", json={"id": "explain-topic", "fields": {}})
+    assert missing.status_code == 400
+    unknown = client.post("/templates/render", json={"id": "nope", "fields": {}})
+    assert unknown.status_code == 404
+
+
 def test_health_endpoint() -> None:
     client = TestClient(build_stub_app())
     response = client.get("/health")
