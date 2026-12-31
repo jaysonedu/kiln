@@ -67,3 +67,27 @@ def test_stub_generator_honors_decode_fields_and_stops() -> None:
 def test_generation_request_rejects_bad_top_p() -> None:
     with pytest.raises(ValueError, match="top_p"):
         GenerationRequest(prompt="What is LoRA?", top_p=1.4)
+
+
+def test_generation_request_rejects_min_tokens_above_max() -> None:
+    with pytest.raises(ValueError, match="min_tokens"):
+        GenerationRequest(prompt="What is LoRA?", max_tokens=8, min_tokens=12)
+
+
+def test_stub_generator_echoes_seed_and_ngram_controls() -> None:
+    generator = StubGenerator()
+    text = generator.generate(
+        GenerationRequest(
+            prompt="Explain attention.",
+            max_tokens=12,
+            temperature=0.0,
+            variant="base",
+            seed=17,
+            no_repeat_ngram_size=3,
+            min_tokens=4,
+            stop=(),
+        )
+    )
+    assert "seed=17" in text
+    assert "ngram=3" in text
+    assert "min=4" in text
