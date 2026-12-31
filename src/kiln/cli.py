@@ -11,6 +11,7 @@ from kiln.config import DEFAULT_CONFIG, load_config
 from kiln.data import prepare_dataset
 from kiln.evaluate import evaluate_config
 from kiln.generate import DEFAULT_REPETITION_PENALTY, DEFAULT_STOP, DEFAULT_TOP_P, GenerationRequest, Generator
+from kiln.inspect import DEFAULT_QUALITY, inspect_dataset
 from kiln.paths import DEFAULT_INSTRUCTIONS, DEFAULT_STATS, DEFAULT_TRAIN, DEFAULT_VAL
 from kiln.serve import create_app, load_generator
 from kiln.train import train_lora
@@ -32,6 +33,10 @@ def build_parser() -> argparse.ArgumentParser:
     prepare.add_argument("--val-ratio", type=float, default=0.2)
     prepare.add_argument("--seed", type=int, default=17)
     prepare.add_argument("--max-length", type=int, default=256)
+
+    inspect = sub.add_parser("inspect", help="Check the instruction JSONL for duplicates, length, and prompt mix.")
+    inspect.add_argument("--input", type=Path, default=DEFAULT_INSTRUCTIONS)
+    inspect.add_argument("--report-path", type=Path, default=DEFAULT_QUALITY)
 
     train = sub.add_parser("train", help="LoRA fine-tune the configured causal LM on CPU.")
     train.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
@@ -73,6 +78,11 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.command == "inspect":
+        report = inspect_dataset(input_path=args.input, report_path=args.report_path)
+        json.dump(report, sys.stdout, indent=2)
+        sys.stdout.write("\n")
+        return 0 if report["ok"] else 1
     if args.command == "prepare":
         report = prepare_dataset(
             input_path=args.input,

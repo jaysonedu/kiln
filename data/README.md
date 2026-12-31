@@ -6,6 +6,8 @@
 {"id": "kt-001", "instruction": "Explain what a hash map is.", "response": "A hash map stores key-value pairs."}
 ```
 
-Run `python -m kiln prepare` to write `data/processed/train.jsonl`, `data/processed/val.jsonl`, and `artifacts/data_stats.json`.
+See [CARD.md](CARD.md) for provenance, size, intended use, and limitations.
+
+Run `python -m kiln inspect` to check duplicates, length, and prompt mix without downloading a tokenizer. Run `python -m kiln prepare` to write `data/processed/train.jsonl`, `data/processed/val.jsonl`, and `artifacts/data_stats.json`.
 
 Do not replace this file with scraped or copyrighted corpora.
