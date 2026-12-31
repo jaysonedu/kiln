@@ -42,9 +42,12 @@ Evaluation is intentionally plain:
 
 1. Compute validation loss on the held-out split for the base model and for the LoRA adapter.
 2. Run a fixed prompt suite with the same decoding settings on both models.
-3. Write `artifacts/eval_report.md` with the losses, the prompts, and the side-by-side generations.
+3. Score each completion with reference-free text metrics: distinct-1, distinct-2, repetition rate, and completion length. These use whitespace tokens and do not download extra models.
+4. Write `artifacts/eval_report.md` with the losses, the suite averages, the prompts, and the side-by-side generations. A JSON sidecar is written to `artifacts/eval_metrics.json` for local inspection and is gitignored.
 
-A short CPU LoRA run on distilgpt2 will not produce fluent tutoring. The report is still useful: it shows whether the adapter moved the loss, whether generations changed, and whether the serving path can load both variants.
+Default eval decoding is greedy (`temperature=0`) with `repetition_penalty=1.2`, and generation stops on a second `### Instruction:` or a blank line. Those settings cut obvious loops. They do not turn a short CPU LoRA run into a tutor.
+
+A short CPU LoRA run on distilgpt2 will not produce fluent tutoring. The report is still useful: it shows whether the adapter moved the loss, whether generations changed, how repetitive the samples are, and whether the serving path can load both variants.
 
 Numbers in the README must come from a real run.
 
@@ -53,9 +56,10 @@ Numbers in the README must come from a real run.
 FastAPI loads the tokenizer and either the base model or the base model plus adapter.
 
 - `GET /health` reports process status and which variants are available.
-- `POST /generate` accepts a prompt, `max_tokens`, `temperature`, and a model variant (`base` or `adapter`). Streaming is supported when the client asks for it.
+- `GET /prompts` returns the fixed eval suite.
+- `POST /generate` accepts a prompt, `max_tokens`, `temperature`, `top_k`, `top_p`, `repetition_penalty`, `stop`, and a model variant (`base` or `adapter`). Streaming is supported when the client asks for it.
 
-The workshop UI sends the same prompt to both variants and shows the two completions side by side, with controls for chamber (base, adapter, or both) and decoding. FastAPI serves that UI at `/` and the JSON API at `/health` and `/generate`.
+The workshop UI sends the same prompt to both variants and shows the two completions side by side. Prompt chips fill the work order from the eval suite. Copy buttons sit under each chamber. After a firing, the page shows the decode settings that were used and live distinct-1 / repetition scores for each completion. FastAPI serves that UI at `/` and the JSON API at `/health`, `/prompts`, and `/generate`.
 
 ## CPU constraints
 
