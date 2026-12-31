@@ -1,0 +1,22 @@
+# Short documented CPU demo train on the bundled instruction set.
+# tiny-gpt2 will not become a fluent tutor; this run exists to exercise the pipeline.
+model_name: sshleifer/tiny-gpt2
+output_dir: checkpoints/demo
+train_path: data/processed/train.jsonl
+val_path: data/processed/val.jsonl
+max_length: 128
+lora_rank: 8
+lora_alpha: 16
+lora_dropout: 0.05
+target_modules:
+  - c_attn
+  - c_proj
+learning_rate: 0.0003
+weight_decay: 0.01
+epochs: 3
+max_steps: 80
+batch_size: 4
+gradient_accumulation_steps: 1
+warmup_steps: 4
+logging_steps: 10
+seed: 17

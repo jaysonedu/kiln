@@ -1,0 +1,21 @@
+# Optional longer CPU demo. distilgpt2 is ungated and larger than tiny-gpt2.
+# Expect several minutes on a laptop CPU. Quality will still be limited.
+model_name: distilgpt2
+output_dir: checkpoints/demo-distilgpt2
+train_path: data/processed/train.jsonl
+val_path: data/processed/val.jsonl
+max_length: 128
+lora_rank: 8
+lora_alpha: 16
+lora_dropout: 0.05
+target_modules:
+  - c_attn
+learning_rate: 0.0002
+weight_decay: 0.01
+epochs: 1
+max_steps: 40
+batch_size: 2
+gradient_accumulation_steps: 2
+warmup_steps: 4
+logging_steps: 10
+seed: 17
