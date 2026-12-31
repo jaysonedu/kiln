@@ -86,6 +86,7 @@ python -m kiln generate --config configs/demo.yaml --prompt "What is LoRA?" --va
 python -m kiln inspect
 python -m kiln prepare --model-name distilgpt2
 python -m kiln train --config configs/demo.yaml
+python -m kiln runs --config configs/demo.yaml
 python -m kiln evaluate --config configs/demo.yaml
 python -m kiln serve --config configs/demo.yaml
 python -m kiln generate --config configs/demo.yaml --prompt "Explain what a hash map is."
@@ -152,7 +153,7 @@ Smoke train (`configs/smoke.yaml`, tiny-gpt2, 8 steps) is for tests and first-ru
 
 ## Design notes
 
-- LoRA trains a small set of adapter weights instead of the full backbone.
+- LoRA trains a small set of adapter weights instead of the full backbone. The demo config evaluates validation loss every 40 steps and writes `loss_history.json` beside the adapter. `python -m kiln runs` reprints that summary.
 - The instruction set is original, bundled under `data/`, and written in a concise study-tutor voice. `inspect` checks duplicates and length before `prepare`. Dataset card: [data/CARD.md](data/CARD.md).
 - Evaluation reports validation loss for the base model and the adapter, plus a fixed prompt suite with side-by-side generations and reference-free text metrics (distinct-1, distinct-2, repetition rate, completion length).
 - Serving exposes `GET /health`, `GET /prompts`, and `POST /generate` for the base model and the adapter.

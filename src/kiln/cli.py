@@ -11,6 +11,7 @@ from kiln.config import DEFAULT_CONFIG, load_config
 from kiln.data import prepare_dataset
 from kiln.evaluate import evaluate_config
 from kiln.generate import DEFAULT_REPETITION_PENALTY, DEFAULT_STOP, DEFAULT_TOP_P, GenerationRequest, Generator
+from kiln.history import load_run
 from kiln.inspect import DEFAULT_QUALITY, inspect_dataset
 from kiln.paths import DEFAULT_INSTRUCTIONS, DEFAULT_STATS, DEFAULT_TRAIN, DEFAULT_VAL
 from kiln.serve import create_app, load_generator
@@ -40,6 +41,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     train = sub.add_parser("train", help="LoRA fine-tune the configured causal LM on CPU.")
     train.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+
+    runs = sub.add_parser("runs", help="Print the last train summary and loss history for a config.")
+    runs.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
 
     evaluate = sub.add_parser("evaluate", help="Compare base vs adapter loss and write a generation report.")
     evaluate.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
@@ -100,6 +104,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "train":
         config = load_config(args.config)
         summary = train_lora(config)
+        json.dump(summary, sys.stdout, indent=2, default=str)
+        sys.stdout.write("\n")
+        return 0
+    if args.command == "runs":
+        config = load_config(args.config)
+        summary = load_run(config.output_dir)
         json.dump(summary, sys.stdout, indent=2, default=str)
         sys.stdout.write("\n")
         return 0

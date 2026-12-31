@@ -39,6 +39,7 @@ class TrainConfig:
     gradient_accumulation_steps: int = 1
     warmup_steps: int = 0
     logging_steps: int = 1
+    eval_steps: int = 0
     seed: int = 17
 
     def to_dict(self) -> dict[str, Any]:
@@ -60,6 +61,7 @@ class TrainConfig:
             "gradient_accumulation_steps": self.gradient_accumulation_steps,
             "warmup_steps": self.warmup_steps,
             "logging_steps": self.logging_steps,
+            "eval_steps": self.eval_steps,
             "seed": self.seed,
         }
 
@@ -106,6 +108,7 @@ def load_config(path: Path | str | None = None) -> TrainConfig:
         gradient_accumulation_steps=int(payload.get("gradient_accumulation_steps", 1)),
         warmup_steps=int(payload.get("warmup_steps", 0)),
         logging_steps=int(payload.get("logging_steps", 1)),
+        eval_steps=int(payload.get("eval_steps", 0)),
         seed=int(payload.get("seed", 17)),
     )
     _validate(config)
@@ -125,3 +128,7 @@ def _validate(config: TrainConfig) -> None:
         raise ValueError("max_length must be >= 8")
     if config.max_steps == 0:
         raise ValueError("max_steps must be -1 or a positive integer")
+    if config.eval_steps < 0:
+        raise ValueError("eval_steps must be 0 or a positive integer")
+    if config.logging_steps < 1:
+        raise ValueError("logging_steps must be >= 1")

@@ -18,6 +18,8 @@ def test_smoke_lora_train_writes_adapter(tmp_path: Path) -> None:
     summary = train_lora(config)
     assert adapter_exists(config.output_dir)
     assert (config.output_dir / "train_summary.json").is_file()
+    assert (config.output_dir / "loss_history.json").is_file()
     assert summary["device"] == "cpu"
+    assert "loss_history" in summary
     assert summary["train_examples"] > 0
     assert "train_loss" in summary["metrics"] or "loss" in summary["metrics"]
