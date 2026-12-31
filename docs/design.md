@@ -2,6 +2,8 @@
 
 kiln is a CPU-only loop for LoRA fine-tuning, evaluation, and serving of a small causal language model.
 
+![kiln pipeline](architecture.svg)
+
 ## Why LoRA
 
 Low-Rank Adaptation freezes the pretrained weights and learns a pair of low-rank matrices on selected linear layers. For a portfolio train on CPU that choice matters:
@@ -53,7 +55,7 @@ FastAPI loads the tokenizer and either the base model or the base model plus ada
 - `GET /health` reports process status and which variants are available.
 - `POST /generate` accepts a prompt, `max_tokens`, `temperature`, and a model variant (`base` or `adapter`). Streaming is supported when the client asks for it.
 
-The workshop UI sends the same prompt to both variants and shows the two completions side by side, with controls for variant and decoding.
+The workshop UI sends the same prompt to both variants and shows the two completions side by side, with controls for chamber (base, adapter, or both) and decoding. FastAPI serves that UI at `/` and the JSON API at `/health` and `/generate`.
 
 ## CPU constraints
 

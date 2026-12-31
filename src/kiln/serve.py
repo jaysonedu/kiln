@@ -5,10 +5,14 @@ from __future__ import annotations
 from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from kiln.generate import GenerationRequest, Generator, StubGenerator, Variant
+from kiln.paths import REPO_ROOT
+
+UI_DIR = REPO_ROOT / "ui"
 
 
 class GenerateBody(BaseModel):
@@ -23,6 +27,13 @@ class GenerateBody(BaseModel):
 def create_app(generator: Any | None = None) -> FastAPI:
     app = FastAPI(title="kiln", version="0.1.0")
     app.state.generator = generator
+
+    if UI_DIR.is_dir():
+        app.mount("/ui", StaticFiles(directory=UI_DIR), name="ui")
+
+        @app.get("/")
+        def index() -> FileResponse:
+            return FileResponse(UI_DIR / "index.html")
 
     @app.get("/health")
     def health() -> dict[str, Any]:

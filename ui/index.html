@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>kiln — compare the ware</title>
+    <link rel="stylesheet" href="/ui/styles.css" />
+  </head>
+  <body>
+    <div class="grain" aria-hidden="true"></div>
+    <header class="mast">
+      <p class="stamp">CPU workshop · LoRA firing</p>
+      <h1>kiln</h1>
+      <p class="lede">
+        Same prompt, two chambers. The left wall is the frozen base model.
+        The right wall is the LoRA adapter. tiny-gpt2 will not tutor you;
+        the point is to see the pipeline fire.
+      </p>
+      <p id="health" class="health">Checking the kiln…</p>
+    </header>
+
+    <main>
+      <form id="order" class="order">
+        <label for="prompt">Work order</label>
+        <textarea id="prompt" name="prompt" rows="4" required>Explain what a hash map is.</textarea>
+
+        <div class="controls">
+          <fieldset>
+            <legend>Chamber</legend>
+            <label><input type="radio" name="view" value="both" checked /> both</label>
+            <label><input type="radio" name="view" value="base" /> base</label>
+            <label><input type="radio" name="view" value="adapter" /> adapter</label>
+          </fieldset>
+
+          <label class="slider">
+            Temperature
+            <input id="temperature" type="range" min="0" max="1.5" step="0.1" value="0.7" />
+            <output id="temperature-out">0.7</output>
+          </label>
+
+          <label class="slider">
+            Max tokens
+            <input id="max-tokens" type="range" min="8" max="96" step="4" value="40" />
+            <output id="max-tokens-out">40</output>
+          </label>
+        </div>
+
+        <button type="submit" id="fire">Fire both chambers</button>
+      </form>
+
+      <section class="chambers" id="chambers">
+        <article class="chamber" data-chamber="base">
+          <header>
+            <h2>Base</h2>
+            <p>frozen weights</p>
+          </header>
+          <pre id="out-base">Waiting for a firing.</pre>
+        </article>
+        <article class="chamber adapter" data-chamber="adapter">
+          <header>
+            <h2>Adapter</h2>
+            <p>LoRA delta</p>
+          </header>
+          <pre id="out-adapter">Waiting for a firing.</pre>
+        </article>
+      </section>
+    </main>
+
+    <footer>
+      <p>Jason Q. Qin · jaysonedu · MIT</p>
+    </footer>
+    <script src="/ui/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,219 @@
+:root {
+  --soot: #16110e;
+  --iron: #241c17;
+  --brick: #6b3320;
+  --clay: #c9844a;
+  --ember: #e36a2c;
+  --ash: #d9c7b0;
+  --paper: #f4eadb;
+  --ink: #2a211b;
+  --muted: #8d7764;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--soot);
+  color: var(--paper);
+  font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+}
+
+.grain {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  opacity: 0.08;
+  background-image: radial-gradient(#f4eadb 0.6px, transparent 0.6px);
+  background-size: 3px 3px;
+}
+
+.mast,
+main,
+footer {
+  position: relative;
+  width: min(1080px, calc(100% - 32px));
+  margin: 0 auto;
+}
+
+.mast {
+  padding: 36px 0 12px;
+}
+
+.stamp {
+  margin: 0 0 8px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-size: 12px;
+  color: var(--clay);
+  font-family: Consolas, "Courier New", monospace;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(48px, 8vw, 84px);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+}
+
+.lede {
+  max-width: 62ch;
+  color: var(--ash);
+  line-height: 1.5;
+}
+
+.health {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--brick);
+  color: var(--clay);
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 13px;
+}
+
+.order {
+  background: var(--iron);
+  border: 1px solid #3b2d24;
+  padding: 20px;
+  box-shadow: inset 0 0 0 1px #2c221c;
+}
+
+.order label,
+legend {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--clay);
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 13px;
+}
+
+textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 110px;
+  padding: 12px;
+  border: 1px solid #4a372c;
+  background: #1b1511;
+  color: var(--paper);
+  font: 16px/1.45 Consolas, "Courier New", monospace;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr;
+  gap: 16px;
+  margin: 16px 0;
+}
+
+fieldset {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #4a372c;
+}
+
+fieldset label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 12px 0 0;
+  color: var(--paper);
+  font-family: inherit;
+}
+
+.slider input[type="range"] {
+  width: 100%;
+  accent-color: var(--ember);
+}
+
+.slider output {
+  color: var(--ash);
+  font-family: Consolas, "Courier New", monospace;
+}
+
+button {
+  appearance: none;
+  border: 0;
+  background: var(--ember);
+  color: #1b100b;
+  padding: 12px 18px;
+  font: 600 16px/1 "Palatino Linotype", Palatino, Georgia, serif;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.chambers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 18px 0 40px;
+}
+
+.chamber {
+  min-height: 240px;
+  background: #201813;
+  border-top: 6px solid #5a4638;
+  padding: 16px;
+}
+
+.chamber.adapter {
+  border-top-color: var(--ember);
+}
+
+.chamber header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 12px;
+}
+
+.chamber h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.chamber header p {
+  margin: 0;
+  color: var(--muted);
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 12px;
+}
+
+.chamber pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--ash);
+  font: 14px/1.5 Consolas, "Courier New", monospace;
+}
+
+.chambers.solo-base .chamber[data-chamber="adapter"],
+.chambers.solo-adapter .chamber[data-chamber="base"] {
+  display: none;
+}
+
+.chambers.solo-base,
+.chambers.solo-adapter {
+  grid-template-columns: 1fr;
+}
+
+footer {
+  padding-bottom: 28px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (max-width: 800px) {
+  .controls,
+  .chambers {
+    grid-template-columns: 1fr;
+  }
+}
