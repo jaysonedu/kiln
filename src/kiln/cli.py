@@ -9,7 +9,10 @@ from pathlib import Path
 
 from kiln.config import DEFAULT_CONFIG, load_config
 from kiln.data import prepare_dataset
+from kiln.evaluate import evaluate_config
+from kiln.generate import GenerationRequest, Generator
 from kiln.paths import DEFAULT_INSTRUCTIONS, DEFAULT_STATS, DEFAULT_TRAIN, DEFAULT_VAL
+from kiln.serve import create_app, load_generator
 from kiln.train import train_lora
 
 
@@ -32,6 +35,24 @@ def build_parser() -> argparse.ArgumentParser:
 
     train = sub.add_parser("train", help="LoRA fine-tune the configured causal LM on CPU.")
     train.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+
+    evaluate = sub.add_parser("evaluate", help="Compare base vs adapter loss and write a generation report.")
+    evaluate.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+    evaluate.add_argument("--max-new-tokens", type=int, default=48)
+    evaluate.add_argument("--temperature", type=float, default=0.0)
+
+    serve = sub.add_parser("serve", help="Start the FastAPI generate server.")
+    serve.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--port", type=int, default=8000)
+    serve.add_argument("--stub", action="store_true", help="Serve a deterministic stub generator.")
+
+    generate = sub.add_parser("generate", help="Generate one completion from the CLI.")
+    generate.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+    generate.add_argument("--prompt", required=True)
+    generate.add_argument("--variant", choices=("base", "adapter"), default="adapter")
+    generate.add_argument("--max-tokens", type=int, default=64)
+    generate.add_argument("--temperature", type=float, default=0.8)
     return parser
 
 
@@ -57,6 +78,49 @@ def main(argv: list[str] | None = None) -> int:
         summary = train_lora(config)
         json.dump(summary, sys.stdout, indent=2, default=str)
         sys.stdout.write("\n")
+        return 0
+    if args.command == "evaluate":
+        config = load_config(args.config)
+        metrics = evaluate_config(
+            config,
+            max_new_tokens=args.max_new_tokens,
+            temperature=args.temperature,
+        )
+        json.dump(
+            {key: value for key, value in metrics.items() if key != "generations"},
+            sys.stdout,
+            indent=2,
+        )
+        sys.stdout.write("\n")
+        return 0
+    if args.command == "serve":
+        import uvicorn
+
+        if args.stub:
+            from kiln.serve import build_stub_app
+
+            app = build_stub_app()
+        else:
+            config = load_config(args.config)
+            adapter = str(config.output_dir) if config.output_dir.exists() else None
+            app = create_app(load_generator(config.model_name, adapter))
+        uvicorn.run(app, host=args.host, port=args.port)
+        return 0
+    if args.command == "generate":
+        config = load_config(args.config)
+        adapter = str(config.output_dir) if config.output_dir.exists() else None
+        generator = Generator(model_name=config.model_name, adapter_dir=adapter)
+        text = generator.generate(
+            GenerationRequest(
+                prompt=args.prompt,
+                max_tokens=args.max_tokens,
+                temperature=args.temperature,
+                variant=args.variant,
+            )
+        )
+        sys.stdout.write(text)
+        if not text.endswith("\n"):
+            sys.stdout.write("\n")
         return 0
     parser.error(f"unknown command: {args.command}")
     return 2
