@@ -9,6 +9,7 @@ from typing import Any
 
 from kiln.config import TrainConfig
 from kiln.data import Example, format_example, format_prompt, load_jsonl, load_tokenizer, prepare_dataset
+from kiln.history import write_loss_history
 from kiln.paths import DEFAULT_TRAIN, DEFAULT_VAL
 
 
@@ -126,7 +127,7 @@ def train_lora(config: TrainConfig) -> dict[str, Any]:
 
     config.output_dir.mkdir(parents=True, exist_ok=True)
     use_cuda = torch.cuda.is_available()
-    args = TrainingArguments(
+    train_kwargs: dict[str, Any] = dict(
         output_dir=str(config.output_dir / "runs"),
         per_device_train_batch_size=config.batch_size,
         per_device_eval_batch_size=config.batch_size,
@@ -137,7 +138,6 @@ def train_lora(config: TrainConfig) -> dict[str, Any]:
         max_steps=config.max_steps,
         warmup_steps=config.warmup_steps,
         logging_steps=config.logging_steps,
-        eval_strategy="no",
         save_strategy="no",
         report_to=[],
         seed=config.seed,
@@ -148,6 +148,12 @@ def train_lora(config: TrainConfig) -> dict[str, Any]:
         remove_unused_columns=False,
         use_cpu=not use_cuda,
     )
+    if config.eval_steps > 0:
+        train_kwargs["eval_strategy"] = "steps"
+        train_kwargs["eval_steps"] = config.eval_steps
+    else:
+        train_kwargs["eval_strategy"] = "no"
+    args = TrainingArguments(**train_kwargs)
 
     def collate(features: list[dict[str, list[int]]]) -> dict[str, Any]:
         return pad_batch(features, tokenizer.pad_token_id)
@@ -167,6 +173,7 @@ def train_lora(config: TrainConfig) -> dict[str, Any]:
     adapter_dir = config.output_dir
     model.save_pretrained(adapter_dir)
     tokenizer.save_pretrained(adapter_dir)
+    history = write_loss_history(adapter_dir, list(trainer.state.log_history))
     summary = {
         "model_name": config.model_name,
         "adapter_dir": str(adapter_dir),
@@ -175,6 +182,7 @@ def train_lora(config: TrainConfig) -> dict[str, Any]:
         "device": "cuda" if use_cuda else "cpu",
         "metrics": metrics,
         "config": config.to_dict(),
+        "loss_history": history,
     }
     (adapter_dir / "train_summary.json").write_text(
         json.dumps(summary, indent=2) + "\n",

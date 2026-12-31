@@ -18,4 +18,5 @@ batch_size: 2
 gradient_accumulation_steps: 2
 warmup_steps: 8
 logging_steps: 20
+eval_steps: 40
 seed: 17
