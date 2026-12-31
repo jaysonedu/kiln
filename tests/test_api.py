@@ -5,6 +5,14 @@ from fastapi.testclient import TestClient
 from kiln.serve import build_stub_app
 
 
+def test_index_serves_workshop_ui() -> None:
+    client = TestClient(build_stub_app())
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "kiln" in response.text
+    assert "both chambers" in response.text.lower() or "Fire both chambers" in response.text
+
+
 def test_health_endpoint() -> None:
     client = TestClient(build_stub_app())
     response = client.get("/health")
