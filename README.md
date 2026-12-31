@@ -20,6 +20,8 @@ kiln keeps that loop small enough to run on a laptop with no NVIDIA GPU.
 
 ## Architecture
 
+![kiln pipeline](docs/architecture.svg)
+
 ```
 JSONL instructions  ->  prepare (format, split, tokenize stats)
                     ->  LoRA train (PEFT on tiny-gpt2 / distilgpt2)
@@ -27,11 +29,11 @@ JSONL instructions  ->  prepare (format, split, tokenize stats)
                     ->  serve (FastAPI + side-by-side UI)
 ```
 
-A fuller diagram and design notes live in [docs/design.md](docs/design.md).
+Design notes: [docs/design.md](docs/design.md).
 
 ## Quick start
 
-Python 3.12 is required. Commands below assume the repository root.
+Python 3.12 is required. Commands below assume the repository root. No Hugging Face API key is required.
 
 ### PowerShell
 
@@ -39,12 +41,15 @@ Python 3.12 is required. Commands below assume the repository root.
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
+pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -e ".[dev]"
 python -m kiln prepare
 python -m kiln train --config configs/smoke.yaml
 python -m kiln evaluate --config configs/smoke.yaml
-python -m kiln serve --host 127.0.0.1 --port 8000
+python -m kiln serve --config configs/smoke.yaml --host 127.0.0.1 --port 8000
 ```
+
+Then open [http://127.0.0.1:8000](http://127.0.0.1:8000). If that port is taken, pass another `--port`.
 
 ### bash
 
@@ -52,28 +57,83 @@ python -m kiln serve --host 127.0.0.1 --port 8000
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
+pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -e ".[dev]"
 python -m kiln prepare
 python -m kiln train --config configs/smoke.yaml
 python -m kiln evaluate --config configs/smoke.yaml
-python -m kiln serve --host 127.0.0.1 --port 8000
+python -m kiln serve --config configs/smoke.yaml --host 127.0.0.1 --port 8000
 ```
 
-A short demo train uses `configs/demo.yaml`. See later sections once training lands.
+Then open [http://127.0.0.1:8000](http://127.0.0.1:8000). If that port is taken, pass another `--port`.
+
+A documented demo train uses `configs/demo.yaml`. `configs/demo-distilgpt2.yaml` is an optional longer CPU run on ungated `distilgpt2`.
+
+One-off generation:
+
+```powershell
+python -m kiln generate --config configs/demo.yaml --prompt "What is LoRA?" --variant adapter --temperature 0
+```
 
 ## CLI
 
 ```text
 python -m kiln prepare
-python -m kiln train
-python -m kiln evaluate
-python -m kiln serve
-python -m kiln generate
+python -m kiln train --config configs/smoke.yaml
+python -m kiln evaluate --config configs/demo.yaml
+python -m kiln serve --config configs/demo.yaml
+python -m kiln generate --prompt "Explain what a hash map is."
 ```
+
+## API
+
+- `GET /health` reports model name, device, and whether an adapter loaded.
+- `POST /generate` accepts `prompt`, `max_tokens`, `temperature`, `variant` (`base` or `adapter`), and `stream`.
+
+```powershell
+curl -X POST http://127.0.0.1:8000/generate -H "Content-Type: application/json" -d "{\"prompt\":\"What is LoRA?\",\"variant\":\"base\",\"max_tokens\":24,\"temperature\":0}"
+```
+
+## Docker
+
+```powershell
+docker build -t kiln .
+docker run --rm -p 8000:8000 -v ${PWD}/checkpoints:/app/checkpoints kiln
+```
+
+Train on the host first if you want the adapter chamber to load `checkpoints/demo`.
 
 ## Results
 
-Eval numbers will be recorded here after a real CPU run. Metrics will not be invented.
+These numbers come from a real CPU run on this machine, not from a hoped-for demo.
+
+Dataset after `prepare` with `sshleifer/tiny-gpt2`:
+
+| Split | Examples | Min tokens | Median | Max | Truncated at 256 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Train | 128 | 39 | 51.0 | 68 | 0 |
+| Val | 32 | 44 | 51.0 | 73 | 0 |
+
+Demo train (`configs/demo.yaml`, rank 8, alpha 16, 80 steps, CPU):
+
+| Metric | Value |
+| --- | ---: |
+| Trainable parameters | 352 / 103,066 (0.34%) |
+| Train runtime | 6.03 s |
+| Train loss | 10.8255 |
+| Trainer eval loss | 10.8239 |
+
+Held-out comparison after that demo train (`python -m kiln evaluate --config configs/demo.yaml`, greedy decode, 32 new tokens):
+
+| Model | Validation loss |
+| --- | ---: |
+| Base tiny-gpt2 | 10.823907 |
+| LoRA adapter | 10.823889 |
+| Adapter minus base | -0.000018 |
+
+The loss barely moved. Greedy generations on the fixed prompt suite stayed repetitive (`factors factors…`, `stairs stairs…`) for both chambers. That is the expected result for a randomly initialized tiny checkpoint with hidden size 2. The report in [artifacts/eval_report.md](artifacts/eval_report.md) keeps the actual samples.
+
+Smoke train (`configs/smoke.yaml`, 8 steps) is for tests and first-run checks. It also left greedy samples unchanged.
 
 ## Design notes
 
@@ -81,6 +141,7 @@ Eval numbers will be recorded here after a real CPU run. Metrics will not be inv
 - The instruction set is original, bundled under `data/`, and written in a concise study-tutor voice.
 - Evaluation reports validation loss for the base model and the adapter, plus a fixed prompt suite with side-by-side generations.
 - Serving exposes `GET /health` and `POST /generate` for the base model and the adapter.
+- The workshop UI fires the same prompt at both chambers and streams tokens as they arrive.
 
 Details: [docs/design.md](docs/design.md).
 
@@ -90,6 +151,7 @@ Details: [docs/design.md](docs/design.md).
 - CPU training is for smoke and demo runs, not production quality.
 - No gated Hugging Face models and no API keys are required.
 - The bundled dataset is small by design so a reviewer can read every example.
+- Checkpoints stay out of git. Re-run `train` to recreate an adapter.
 
 ## Layout
 
