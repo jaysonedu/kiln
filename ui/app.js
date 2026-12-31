@@ -2,6 +2,9 @@ const healthEl = document.getElementById("health");
 const form = document.getElementById("order");
 const fireBtn = document.getElementById("fire");
 const chambers = document.getElementById("chambers");
+const promptEl = document.getElementById("prompt");
+const presetsEl = document.getElementById("presets");
+const decodeUsed = document.getElementById("decode-used");
 const temperature = document.getElementById("temperature");
 const maxTokens = document.getElementById("max-tokens");
 const topP = document.getElementById("top-p");
@@ -14,6 +17,19 @@ const stopInstruction = document.getElementById("stop-instruction");
 const stopBlank = document.getElementById("stop-blank");
 const outBase = document.getElementById("out-base");
 const outAdapter = document.getElementById("out-adapter");
+const metricsBase = document.getElementById("metrics-base");
+const metricsAdapter = document.getElementById("metrics-adapter");
+
+const FALLBACK_PROMPTS = [
+  "Explain what a hash map is.",
+  "What is the difference between a process and a thread?",
+  "What is LoRA?",
+  "Why mask instruction tokens during supervised fine-tuning?",
+  "Give a short explanation of attention.",
+  "What is an HTTP health endpoint for?",
+  "Explain temperature in text generation.",
+  "Why might tiny-gpt2 repeat tokens?",
+];
 
 temperature.addEventListener("input", () => {
   temperatureOut.value = temperature.value;
@@ -35,6 +51,68 @@ function selectedStops() {
   return stops;
 }
 
+function currentDecodeSettings() {
+  return {
+    temperature: Number(temperature.value),
+    max_tokens: Number(maxTokens.value),
+    top_p: Number(topP.value),
+    repetition_penalty: Number(repetitionPenalty.value),
+    stop: selectedStops(),
+  };
+}
+
+function formatStops(stops) {
+  if (!stops.length) return "none";
+  return stops.map((item) => (item === "\n\n" ? "blank line" : item)).join(", ");
+}
+
+function showDecodeSettings(settings) {
+  decodeUsed.textContent =
+    `Used: temperature ${settings.temperature}, max tokens ${settings.max_tokens}, ` +
+    `top-p ${settings.top_p.toFixed(2)}, repetition penalty ${settings.repetition_penalty.toFixed(2)}, ` +
+    `stop ${formatStops(settings.stop)}`;
+}
+
+function tokenize(text) {
+  const cleaned = text.trim();
+  return cleaned ? cleaned.split(/\s+/) : [];
+}
+
+function distinct1(text) {
+  const tokens = tokenize(text);
+  if (!tokens.length) return 0;
+  return new Set(tokens).size / tokens.length;
+}
+
+function repetitionRate(text) {
+  const tokens = tokenize(text);
+  if (!tokens.length) return 0;
+  const seen = new Set();
+  let repeats = 0;
+  for (const token of tokens) {
+    if (seen.has(token)) repeats += 1;
+    else seen.add(token);
+  }
+  return repeats / tokens.length;
+}
+
+function renderMetrics(target, text) {
+  if (!text.trim() || text === "(empty completion)") {
+    target.textContent = "distinct-1 — · repetition —";
+    return;
+  }
+  target.textContent =
+    `distinct-1 ${distinct1(text).toFixed(3)} · repetition ${repetitionRate(text).toFixed(3)}`;
+}
+
+function chamberOutput(variant) {
+  return variant === "base" ? outBase : outAdapter;
+}
+
+function chamberMetrics(variant) {
+  return variant === "base" ? metricsBase : metricsAdapter;
+}
+
 async function refreshHealth() {
   try {
     const response = await fetch("/health");
@@ -43,6 +121,31 @@ async function refreshHealth() {
     healthEl.textContent = `${payload.status} · ${payload.model_name} · ${payload.device} · ${adapter}`;
   } catch (error) {
     healthEl.textContent = "kiln is cold: health check failed";
+  }
+}
+
+function renderPresets(prompts) {
+  presetsEl.replaceChildren();
+  prompts.forEach((prompt) => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "chip";
+    chip.textContent = prompt;
+    chip.addEventListener("click", () => {
+      promptEl.value = prompt;
+      promptEl.focus();
+    });
+    presetsEl.appendChild(chip);
+  });
+}
+
+async function loadPresets() {
+  try {
+    const response = await fetch("/prompts");
+    const payload = await response.json();
+    renderPresets(payload.prompts && payload.prompts.length ? payload.prompts : FALLBACK_PROMPTS);
+  } catch (error) {
+    renderPresets(FALLBACK_PROMPTS);
   }
 }
 
@@ -61,7 +164,7 @@ form.querySelectorAll("input[name='view']").forEach((input) => {
   input.addEventListener("change", () => applyView(selectedView()));
 });
 
-async function generate(variant, prompt) {
+async function generate(variant, prompt, settings) {
   const response = await fetch("/generate", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -69,11 +172,11 @@ async function generate(variant, prompt) {
       prompt,
       variant,
       stream: true,
-      temperature: Number(temperature.value),
-      max_tokens: Number(maxTokens.value),
-      top_p: Number(topP.value),
-      repetition_penalty: Number(repetitionPenalty.value),
-      stop: selectedStops(),
+      temperature: settings.temperature,
+      max_tokens: settings.max_tokens,
+      top_p: settings.top_p,
+      repetition_penalty: settings.repetition_penalty,
+      stop: settings.stop,
     }),
   });
   if (!response.ok) {
@@ -83,33 +186,39 @@ async function generate(variant, prompt) {
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let text = "";
-  const target = variant === "base" ? outBase : outAdapter;
+  const target = chamberOutput(variant);
+  const metrics = chamberMetrics(variant);
   target.textContent = "";
+  metrics.textContent = "distinct-1 — · repetition —";
   while (true) {
     const { value, done } = await reader.read();
     if (done) break;
     text += decoder.decode(value, { stream: true });
     target.textContent = text || "…";
+    renderMetrics(metrics, text);
   }
   if (!text.trim()) {
     target.textContent = "(empty completion)";
   }
+  renderMetrics(metrics, text);
 }
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const prompt = document.getElementById("prompt").value.trim();
+  const prompt = promptEl.value.trim();
   const view = selectedView();
+  const settings = currentDecodeSettings();
   applyView(view);
   fireBtn.disabled = true;
+  showDecodeSettings(settings);
   try {
     if (view === "both" || view === "base") {
       outBase.textContent = "Firing…";
-      await generate("base", prompt);
+      await generate("base", prompt, settings);
     }
     if (view === "both" || view === "adapter") {
       outAdapter.textContent = "Firing…";
-      await generate("adapter", prompt);
+      await generate("adapter", prompt, settings);
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -120,5 +229,22 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
+document.querySelectorAll("button.copy").forEach((button) => {
+  button.addEventListener("click", async () => {
+    const variant = button.getAttribute("data-copy");
+    const text = chamberOutput(variant).textContent || "";
+    try {
+      await navigator.clipboard.writeText(text);
+      button.textContent = "Copied";
+      setTimeout(() => {
+        button.textContent = "Copy";
+      }, 1200);
+    } catch (error) {
+      button.textContent = "Copy failed";
+    }
+  });
+});
+
 applyView("both");
 refreshHealth();
+loadPresets();
