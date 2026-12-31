@@ -7,8 +7,10 @@ import json
 import sys
 from pathlib import Path
 
+from kiln.config import DEFAULT_CONFIG, load_config
 from kiln.data import prepare_dataset
 from kiln.paths import DEFAULT_INSTRUCTIONS, DEFAULT_STATS, DEFAULT_TRAIN, DEFAULT_VAL
+from kiln.train import train_lora
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -27,6 +29,9 @@ def build_parser() -> argparse.ArgumentParser:
     prepare.add_argument("--val-ratio", type=float, default=0.2)
     prepare.add_argument("--seed", type=int, default=17)
     prepare.add_argument("--max-length", type=int, default=256)
+
+    train = sub.add_parser("train", help="LoRA fine-tune the configured causal LM on CPU.")
+    train.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     return parser
 
 
@@ -45,6 +50,12 @@ def main(argv: list[str] | None = None) -> int:
             max_length=args.max_length,
         )
         json.dump(report, sys.stdout, indent=2)
+        sys.stdout.write("\n")
+        return 0
+    if args.command == "train":
+        config = load_config(args.config)
+        summary = train_lora(config)
+        json.dump(summary, sys.stdout, indent=2, default=str)
         sys.stdout.write("\n")
         return 0
     parser.error(f"unknown command: {args.command}")
