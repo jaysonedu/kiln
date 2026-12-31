@@ -131,6 +131,17 @@ h1 {
   padding-left: 18px;
 }
 
+.export-links {
+  display: flex;
+  gap: 10px;
+  margin: 8px 0 0;
+  font-size: 12px;
+}
+
+.export-links a {
+  color: var(--paper);
+}
+
 #fire-batch {
   margin-left: 8px;
   background: transparent;
