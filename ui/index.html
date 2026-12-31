@@ -22,6 +22,7 @@
     <main>
       <form id="order" class="order">
         <label for="prompt">Work order</label>
+        <div id="presets" class="presets" aria-label="Eval suite prompts"></div>
         <textarea id="prompt" name="prompt" rows="4" required>Explain what a hash map is.</textarea>
 
         <div class="controls">
@@ -64,6 +65,7 @@
         </fieldset>
 
         <button type="submit" id="fire">Fire both chambers</button>
+        <p id="decode-used" class="decode-used">Decode settings used will show here after a firing.</p>
       </form>
 
       <section class="chambers" id="chambers">
@@ -73,6 +75,10 @@
             <p>frozen weights</p>
           </header>
           <pre id="out-base">Waiting for a firing.</pre>
+          <div class="chamber-foot">
+            <p id="metrics-base" class="chamber-metrics">distinct-1 — · repetition —</p>
+            <button type="button" class="copy" data-copy="base">Copy</button>
+          </div>
         </article>
         <article class="chamber adapter" data-chamber="adapter">
           <header>
@@ -80,6 +86,10 @@
             <p>LoRA delta</p>
           </header>
           <pre id="out-adapter">Waiting for a firing.</pre>
+          <div class="chamber-foot">
+            <p id="metrics-adapter" class="chamber-metrics">distinct-1 — · repetition —</p>
+            <button type="button" class="copy" data-copy="adapter">Copy</button>
+          </div>
         </article>
       </section>
     </main>

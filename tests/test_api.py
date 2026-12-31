@@ -104,3 +104,27 @@ def test_index_exposes_decode_controls() -> None:
     assert "repetition-penalty" in response.text
     assert "top-p" in response.text
     assert "Stop sequences" in response.text
+
+
+def test_prompts_returns_eval_suite() -> None:
+    client = TestClient(build_stub_app())
+    response = client.get("/prompts")
+    assert response.status_code == 200
+    payload = response.json()
+    assert "Explain what a hash map is." in payload["prompts"]
+    assert "What is LoRA?" in payload["prompts"]
+    assert len(payload["prompts"]) == 8
+
+
+def test_index_exposes_workshop_polish() -> None:
+    client = TestClient(build_stub_app())
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "presets" in response.text
+    assert "Copy" in response.text
+    assert "decode-used" in response.text
+    assert "metrics-base" in response.text
+    assert "metrics-adapter" in response.text
+    script = client.get("/ui/app.js")
+    assert script.status_code == 200
+    assert "scrollIntoView" in script.text
