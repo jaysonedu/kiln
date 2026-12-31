@@ -122,7 +122,7 @@ Demo train (`configs/demo.yaml`, distilgpt2, rank 8, alpha 16, 160 steps, CPU):
 | Train runtime | 276.3 s |
 | Train loss | 4.508 |
 
-Held-out comparison after that demo train (`python -m kiln evaluate --config configs/demo.yaml`, greedy decode, 48 new tokens):
+Held-out comparison after that demo train (`python -m kiln evaluate --config configs/demo.yaml`, greedy decode, 48 new tokens, repetition penalty 1.2, stop on a second `### Instruction:` or a blank line):
 
 | Model | Validation loss |
 | --- | ---: |
@@ -130,7 +130,14 @@ Held-out comparison after that demo train (`python -m kiln evaluate --config con
 | LoRA adapter | 4.163233 |
 | Adapter minus base | -0.383547 |
 
-The adapter lowered validation loss. Greedy generations stayed short and repetitive, which is expected after a few minutes of CPU LoRA on a 82M-parameter model. The report in [artifacts/eval_report.md](artifacts/eval_report.md) keeps the actual samples.
+Whitespace-token generation metrics on the same prompt suite:
+
+| Variant | Distinct-1 | Distinct-2 | Repetition rate | Mean length |
+| --- | ---: | ---: | ---: | ---: |
+| Base | 0.981289 | 1.0 | 0.018711 | 38.0 |
+| Adapter | 0.972001 | 1.0 | 0.027999 | 40.0 |
+
+The adapter lowered validation loss. The decode defaults cut the most obvious token loops from the earlier greedy run, but the samples are still not reliable tutoring answers after a few minutes of CPU LoRA on a 82M-parameter model. The report in [artifacts/eval_report.md](artifacts/eval_report.md) keeps the actual samples. `evaluate` also writes a local JSON sidecar at `artifacts/eval_metrics.json`, which stays gitignored.
 
 Smoke train (`configs/smoke.yaml`, tiny-gpt2, 8 steps) is for tests and first-run checks.
 
@@ -138,7 +145,7 @@ Smoke train (`configs/smoke.yaml`, tiny-gpt2, 8 steps) is for tests and first-ru
 
 - LoRA trains a small set of adapter weights instead of the full backbone.
 - The instruction set is original, bundled under `data/`, and written in a concise study-tutor voice.
-- Evaluation reports validation loss for the base model and the adapter, plus a fixed prompt suite with side-by-side generations.
+- Evaluation reports validation loss for the base model and the adapter, plus a fixed prompt suite with side-by-side generations and reference-free text metrics (distinct-1, distinct-2, repetition rate, completion length).
 - Serving exposes `GET /health` and `POST /generate` for the base model and the adapter.
 - The workshop UI fires the same prompt at both chambers and streams tokens as they arrive.
 
@@ -146,7 +153,7 @@ Details: [docs/design.md](docs/design.md).
 
 ## Limitations
 
-- A short CPU LoRA run on distilgpt2 still produces repetitive text. The demo is the training and serving loop, not chatbot quality.
+- A short CPU LoRA run on distilgpt2 still produces weak, often off-topic text. Decode controls reduce obvious loops; they do not make a tutor. The demo is the training and serving loop, not chatbot quality.
 - `tiny-gpt2` remains the smoke-test backbone because it downloads and trains quickly.
 - CPU training is for smoke and demo runs, not production quality.
 - No gated Hugging Face models and no API keys are required.

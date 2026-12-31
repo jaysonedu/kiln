@@ -8,7 +8,14 @@ from typing import Any
 
 from kiln.config import TrainConfig
 from kiln.data import load_jsonl
-from kiln.generate import GenerationRequest, Generator
+from kiln.generate import (
+    DEFAULT_REPETITION_PENALTY,
+    DEFAULT_STOP,
+    DEFAULT_TOP_P,
+    GenerationRequest,
+    Generator,
+)
+from kiln.metrics import mean_scores, score_completion
 from kiln.paths import ARTIFACTS_DIR, REPO_ROOT
 from kiln.prompts import EVAL_PROMPTS
 from kiln.train import InstructionDataset, adapter_exists, ensure_splits, pad_batch
@@ -42,6 +49,9 @@ def evaluate_config(
     metrics_path: Path = DEFAULT_METRICS,
     max_new_tokens: int = 48,
     temperature: float = 0.0,
+    top_p: float = DEFAULT_TOP_P,
+    repetition_penalty: float = DEFAULT_REPETITION_PENALTY,
+    stop: tuple[str, ...] = DEFAULT_STOP,
 ) -> dict[str, Any]:
     ensure_splits(config)
     if not adapter_exists(config.output_dir):
@@ -61,7 +71,7 @@ def evaluate_config(
         base_loss = mean_loss(generator.model, dataset, generator.tokenizer.pad_token_id)
     adapter_loss = mean_loss(generator.model, dataset, generator.tokenizer.pad_token_id)
 
-    rows: list[dict[str, str]] = []
+    rows: list[dict[str, Any]] = []
     for prompt in EVAL_PROMPTS:
         base_text = generator.generate(
             GenerationRequest(
@@ -69,6 +79,9 @@ def evaluate_config(
                 max_tokens=max_new_tokens,
                 temperature=temperature,
                 variant="base",
+                top_p=top_p,
+                repetition_penalty=repetition_penalty,
+                stop=stop,
             )
         )
         adapter_text = generator.generate(
@@ -77,9 +90,22 @@ def evaluate_config(
                 max_tokens=max_new_tokens,
                 temperature=temperature,
                 variant="adapter",
+                top_p=top_p,
+                repetition_penalty=repetition_penalty,
+                stop=stop,
             )
         )
-        rows.append({"prompt": prompt, "base": base_text.strip(), "adapter": adapter_text.strip()})
+        base_clean = base_text.strip()
+        adapter_clean = adapter_text.strip()
+        rows.append(
+            {
+                "prompt": prompt,
+                "base": base_clean,
+                "adapter": adapter_clean,
+                "base_metrics": score_completion(base_clean),
+                "adapter_metrics": score_completion(adapter_clean),
+            }
+        )
 
     metrics = {
         "model_name": config.model_name,
@@ -90,6 +116,11 @@ def evaluate_config(
         "delta_val_loss": round(adapter_loss - base_loss, 6),
         "max_new_tokens": max_new_tokens,
         "temperature": temperature,
+        "top_p": top_p,
+        "repetition_penalty": repetition_penalty,
+        "stop": list(stop),
+        "base_text_metrics": mean_scores(rows, "base_metrics"),
+        "adapter_text_metrics": mean_scores(rows, "adapter_metrics"),
         "generations": rows,
     }
     report_path.parent.mkdir(parents=True, exist_ok=True)
@@ -98,7 +129,17 @@ def evaluate_config(
     return metrics
 
 
+def _fmt_metric(value: Any) -> str:
+    if isinstance(value, float):
+        return f"{value:.4f}" if abs(value) < 10 else f"{value:.4f}"
+    return str(value)
+
+
 def _render_report(metrics: dict[str, Any]) -> str:
+    stop = metrics.get("stop", [])
+    stop_display = ", ".join(repr(item) for item in stop) if stop else "(none)"
+    base_text = metrics.get("base_text_metrics") or {}
+    adapter_text = metrics.get("adapter_text_metrics") or {}
     lines = [
         "# kiln eval report",
         "",
@@ -111,12 +152,40 @@ def _render_report(metrics: dict[str, Any]) -> str:
         f"- Base validation loss: {metrics['base_val_loss']}",
         f"- Adapter validation loss: {metrics['adapter_val_loss']}",
         f"- Adapter minus base: {metrics['delta_val_loss']}",
-        f"- Decoding: max_new_tokens={metrics['max_new_tokens']}, temperature={metrics['temperature']}",
+        (
+            "- Decoding: "
+            f"max_new_tokens={metrics['max_new_tokens']}, "
+            f"temperature={metrics['temperature']}, "
+            f"top_p={metrics.get('top_p', 1.0)}, "
+            f"repetition_penalty={metrics.get('repetition_penalty', 1.0)}, "
+            f"stop={stop_display}"
+        ),
+        "",
+        "## Generation metrics",
+        "",
+        "Whitespace-token scores averaged over the prompt suite. Distinct-n is unique n-grams divided by n-gram count. Repetition rate is the share of tokens that already appeared earlier in the same completion.",
+        "",
+        "| Variant | Distinct-1 | Distinct-2 | Repetition rate | Mean length |",
+        "| --- | ---: | ---: | ---: | ---: |",
+        (
+            f"| Base | {_fmt_metric(base_text.get('distinct_1', 0))} | "
+            f"{_fmt_metric(base_text.get('distinct_2', 0))} | "
+            f"{_fmt_metric(base_text.get('repetition_rate', 0))} | "
+            f"{_fmt_metric(base_text.get('completion_length', 0))} |"
+        ),
+        (
+            f"| Adapter | {_fmt_metric(adapter_text.get('distinct_1', 0))} | "
+            f"{_fmt_metric(adapter_text.get('distinct_2', 0))} | "
+            f"{_fmt_metric(adapter_text.get('repetition_rate', 0))} | "
+            f"{_fmt_metric(adapter_text.get('completion_length', 0))} |"
+        ),
         "",
         "## Side-by-side generations",
         "",
     ]
     for index, row in enumerate(metrics["generations"], start=1):
+        base_scores = row.get("base_metrics") or score_completion(row["base"])
+        adapter_scores = row.get("adapter_metrics") or score_completion(row["adapter"])
         lines.extend(
             [
                 f"### Prompt {index}",
@@ -129,11 +198,25 @@ def _render_report(metrics: dict[str, Any]) -> str:
                 row["base"] or "(empty)",
                 "```",
                 "",
+                (
+                    f"distinct-1={base_scores['distinct_1']}, "
+                    f"distinct-2={base_scores['distinct_2']}, "
+                    f"repetition={base_scores['repetition_rate']}, "
+                    f"length={base_scores['completion_length']}"
+                ),
+                "",
                 "**Adapter**",
                 "",
                 "```text",
                 row["adapter"] or "(empty)",
                 "```",
+                "",
+                (
+                    f"distinct-1={adapter_scores['distinct_1']}, "
+                    f"distinct-2={adapter_scores['distinct_2']}, "
+                    f"repetition={adapter_scores['repetition_rate']}, "
+                    f"length={adapter_scores['completion_length']}"
+                ),
                 "",
             ]
         )
