@@ -1,7 +1,6 @@
-# Optional longer CPU demo. distilgpt2 is ungated and larger than tiny-gpt2.
-# Expect several minutes on a laptop CPU. Quality will still be limited.
+# Alias for the documented distilgpt2 demo. Prefer configs/demo.yaml.
 model_name: distilgpt2
-output_dir: checkpoints/demo-distilgpt2
+output_dir: checkpoints/demo
 train_path: data/processed/train.jsonl
 val_path: data/processed/val.jsonl
 max_length: 128
@@ -12,10 +11,10 @@ target_modules:
   - c_attn
 learning_rate: 0.0002
 weight_decay: 0.01
-epochs: 1
-max_steps: 40
+epochs: 3
+max_steps: 160
 batch_size: 2
 gradient_accumulation_steps: 2
-warmup_steps: 4
-logging_steps: 10
+warmup_steps: 8
+logging_steps: 20
 seed: 17

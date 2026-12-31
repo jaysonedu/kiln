@@ -26,4 +26,4 @@ def test_eval_report_includes_losses_and_prompts() -> None:
     assert "Base validation loss: 10.823907" in markdown
     assert "Adapter validation loss: 10.823889" in markdown
     assert "What is LoRA?" in markdown
-    assert "toy checkpoint" in markdown
+    assert "CPU LoRA run" in markdown

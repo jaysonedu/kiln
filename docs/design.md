@@ -8,7 +8,7 @@ kiln is a CPU-only loop for LoRA fine-tuning, evaluation, and serving of a small
 
 Low-Rank Adaptation freezes the pretrained weights and learns a pair of low-rank matrices on selected linear layers. For a portfolio train on CPU that choice matters:
 
-- The optimizer state stays small, so a smoke run finishes in minutes on `sshleifer/tiny-gpt2`.
+- The optimizer state stays small, so a smoke run finishes quickly on `sshleifer/tiny-gpt2` and the documented demo stays practical on `distilgpt2`.
 - The adapter is a few files that serving can load beside the base model.
 - A reviewer can compare base vs adapted generations without storing two full checkpoints.
 
@@ -44,7 +44,7 @@ Evaluation is intentionally plain:
 2. Run a fixed prompt suite with the same decoding settings on both models.
 3. Write `artifacts/eval_report.md` with the losses, the prompts, and the side-by-side generations.
 
-tiny-gpt2 will not produce fluent tutoring after a short CPU train. The report is still useful: it shows whether the adapter moved the loss, whether generations changed, and whether the serving path can load both variants.
+A short CPU LoRA run on distilgpt2 will not produce fluent tutoring. The report is still useful: it shows whether the adapter moved the loss, whether generations changed, and whether the serving path can load both variants.
 
 Numbers in the README must come from a real run.
 
@@ -59,4 +59,4 @@ The workshop UI sends the same prompt to both variants and shows the two complet
 
 ## CPU constraints
 
-Default configs use `sshleifer/tiny-gpt2`, a short sequence length, and a small batch size. `distilgpt2` is documented as an optional demo backbone when a longer CPU train is still practical. Training code must not assume CUDA.
+Smoke tests use `sshleifer/tiny-gpt2`, a short sequence length, and a small batch size. The documented demo uses ungated `distilgpt2`. Training code must not assume CUDA.

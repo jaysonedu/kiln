@@ -21,8 +21,8 @@ def test_smoke_config_loads() -> None:
 
 def test_demo_config_loads() -> None:
     config = load_config(CONFIGS_DIR / "demo.yaml")
-    assert config.model_name == "sshleifer/tiny-gpt2"
-    assert config.max_steps == 80
+    assert config.model_name == "distilgpt2"
+    assert config.max_steps == 160
     assert config.lora_rank == 8
 
 

@@ -1,6 +1,6 @@
-# Short documented CPU demo train on the bundled instruction set.
-# tiny-gpt2 will not become a fluent tutor; this run exists to exercise the pipeline.
-model_name: sshleifer/tiny-gpt2
+# Documented CPU demo. distilgpt2 is ungated and pretrained.
+# Expect a few minutes on a laptop CPU. Quality stays limited after a short LoRA run.
+model_name: distilgpt2
 output_dir: checkpoints/demo
 train_path: data/processed/train.jsonl
 val_path: data/processed/val.jsonl
@@ -10,13 +10,12 @@ lora_alpha: 16
 lora_dropout: 0.05
 target_modules:
   - c_attn
-  - c_proj
-learning_rate: 0.0003
+learning_rate: 0.0002
 weight_decay: 0.01
 epochs: 3
-max_steps: 80
-batch_size: 4
-gradient_accumulation_steps: 1
-warmup_steps: 4
-logging_steps: 10
+max_steps: 160
+batch_size: 2
+gradient_accumulation_steps: 2
+warmup_steps: 8
+logging_steps: 20
 seed: 17
