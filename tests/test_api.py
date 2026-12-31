@@ -164,6 +164,42 @@ def test_index_exposes_decode_controls() -> None:
     assert 'id="seed"' in response.text
 
 
+def test_dataset_endpoint_reports_bundled_quality() -> None:
+    client = TestClient(build_stub_app())
+    response = client.get("/dataset")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["count"] == 160
+    assert payload["ok"] is True
+    assert payload["card"] == "data/CARD.md"
+
+
+def test_eval_endpoint_missing_metrics_is_404(tmp_path, monkeypatch) -> None:
+    from kiln import serve
+
+    monkeypatch.setattr(serve, "DEFAULT_METRICS", tmp_path / "missing.json")
+    client = TestClient(build_stub_app())
+    response = client.get("/eval")
+    assert response.status_code == 404
+
+
+def test_eval_endpoint_returns_snapshot(tmp_path, monkeypatch) -> None:
+    from kiln import serve
+
+    path = tmp_path / "eval_metrics.json"
+    path.write_text(
+        '{"model_name":"distilgpt2","base_val_loss":4.5,"adapter_val_loss":4.1,"delta_val_loss":-0.4}',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(serve, "DEFAULT_METRICS", path)
+    client = TestClient(build_stub_app())
+    response = client.get("/eval")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["model_name"] == "distilgpt2"
+    assert payload["adapter_val_loss"] == 4.1
+
+
 def test_prompts_returns_eval_suite() -> None:
     client = TestClient(build_stub_app())
     response = client.get("/prompts")
@@ -183,6 +219,10 @@ def test_index_exposes_workshop_polish() -> None:
     assert "decode-used" in response.text
     assert "metrics-base" in response.text
     assert "metrics-adapter" in response.text
+    assert "dataset-summary" in response.text
+    assert "eval-summary" in response.text
+    assert "history-list" in response.text
+    assert "Firing history" in response.text
     script = client.get("/ui/app.js")
     assert script.status_code == 200
     assert "scrollIntoView" in script.text

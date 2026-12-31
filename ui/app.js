@@ -24,6 +24,11 @@ const outBase = document.getElementById("out-base");
 const outAdapter = document.getElementById("out-adapter");
 const metricsBase = document.getElementById("metrics-base");
 const metricsAdapter = document.getElementById("metrics-adapter");
+const datasetSummary = document.getElementById("dataset-summary");
+const evalSummary = document.getElementById("eval-summary");
+const serveSummary = document.getElementById("serve-summary");
+const historyList = document.getElementById("history-list");
+const firingHistory = [];
 
 const FALLBACK_PROMPTS = [
   "Explain what a hash map is.",
@@ -140,6 +145,53 @@ async function refreshHealth() {
   }
 }
 
+async function refreshInspect() {
+  try {
+    const dataset = await (await fetch("/dataset")).json();
+    datasetSummary.textContent =
+      `${dataset.count} examples · ${dataset.unique_instructions} unique instructions · ` +
+      `response median ${dataset.response_words.median} words · ` +
+      (dataset.ok ? "quality checks passed" : "quality flags present");
+  } catch (error) {
+    datasetSummary.textContent = "Dataset inspect failed.";
+  }
+  try {
+    const evalResponse = await fetch("/eval");
+    if (!evalResponse.ok) {
+      evalSummary.textContent = "No local eval metrics yet. Run evaluate to fill this panel.";
+    } else {
+      const payload = await evalResponse.json();
+      evalSummary.textContent =
+        `${payload.model_name || "model"} · base loss ${payload.base_val_loss} · ` +
+        `adapter loss ${payload.adapter_val_loss} · delta ${payload.delta_val_loss}`;
+    }
+  } catch (error) {
+    evalSummary.textContent = "Eval snapshot unavailable.";
+  }
+  try {
+    const metrics = await (await fetch("/metrics")).json();
+    serveSummary.textContent =
+      `${metrics.generate_calls} generate calls · last latency ${metrics.last_latency_ms ?? "—"} ms · ` +
+      `request ${metrics.last_request_id ?? "—"}`;
+  } catch (error) {
+    serveSummary.textContent = "Serve metrics unavailable.";
+  }
+}
+
+function rememberFiring(prompt, view, requestId) {
+  firingHistory.unshift({
+    prompt,
+    view,
+    requestId: requestId || "—",
+  });
+  historyList.replaceChildren();
+  firingHistory.slice(0, 8).forEach((item) => {
+    const row = document.createElement("li");
+    row.textContent = `${item.view} · ${item.prompt} · ${item.requestId}`;
+    historyList.appendChild(row);
+  });
+}
+
 function renderPresets(prompts) {
   presetsEl.replaceChildren();
   prompts.forEach((prompt) => {
@@ -202,6 +254,7 @@ async function generate(variant, prompt, settings) {
     const detail = await response.text();
     throw new Error(detail || `generate failed for ${variant}`);
   }
+  const requestId = response.headers.get("X-Request-Id");
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let text = "";
@@ -220,6 +273,7 @@ async function generate(variant, prompt, settings) {
     target.textContent = "(empty completion)";
   }
   renderMetrics(metrics, text);
+  return requestId;
 }
 
 form.addEventListener("submit", async (event) => {
@@ -232,14 +286,17 @@ form.addEventListener("submit", async (event) => {
   showDecodeSettings(settings);
   chambers.scrollIntoView({ behavior: "smooth", block: "start" });
   try {
+    let requestId = null;
     if (view === "both" || view === "base") {
       outBase.textContent = "Firing…";
-      await generate("base", prompt, settings);
+      requestId = await generate("base", prompt, settings);
     }
     if (view === "both" || view === "adapter") {
       outAdapter.textContent = "Firing…";
-      await generate("adapter", prompt, settings);
+      requestId = await generate("adapter", prompt, settings);
     }
+    rememberFiring(prompt, view, requestId);
+    refreshInspect();
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (view !== "adapter") outBase.textContent = message;
@@ -267,4 +324,5 @@ document.querySelectorAll("button.copy").forEach((button) => {
 
 applyView("both");
 refreshHealth();
+refreshInspect();
 loadPresets();

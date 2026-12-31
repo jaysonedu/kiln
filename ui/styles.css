@@ -76,6 +76,44 @@ h1 {
   font-size: 13px;
 }
 
+.inspect {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.inspect article,
+.history {
+  background: var(--iron);
+  border: 1px solid #3b2d24;
+  padding: 14px 16px;
+}
+
+.inspect h2,
+.history h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.inspect p,
+.history li {
+  margin: 0;
+  color: var(--ash);
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.history {
+  margin: 0 0 40px;
+}
+
+.history ol {
+  margin: 0;
+  padding-left: 18px;
+}
+
 .order {
   background: var(--iron);
   border: 1px solid #3b2d24;
@@ -297,7 +335,8 @@ footer {
 
 @media (max-width: 800px) {
   .controls,
-  .chambers {
+  .chambers,
+  .inspect {
     grid-template-columns: 1fr;
   }
 }
