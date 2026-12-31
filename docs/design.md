@@ -12,7 +12,7 @@ Low-Rank Adaptation freezes the pretrained weights and learns a pair of low-rank
 - The adapter is a few files that serving can load beside the base model.
 - A reviewer can compare base vs adapted generations without storing two full checkpoints.
 
-Rank, alpha, learning rate, and step count live in YAML so the same trainer can run a smoke config and a slightly longer demo config.
+Rank, alpha, learning rate, and step count live in YAML so the same trainer can run a smoke config and a slightly longer demo config. `eval_steps` is optional: `0` skips mid-train evaluation (smoke), and the demo config evaluates every 40 steps. After training, kiln writes `train_summary.json` and `loss_history.json` in the adapter directory. `python -m kiln runs --config configs/demo.yaml` reprints that record.
 
 ## Data format
 
