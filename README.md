@@ -87,9 +87,10 @@ python -m kiln inspect
 python -m kiln prepare --model-name distilgpt2
 python -m kiln train --config configs/demo.yaml
 python -m kiln runs --config configs/demo.yaml
-python -m kiln evaluate --config configs/demo.yaml
-python -m kiln serve --config configs/demo.yaml
-python -m kiln generate --config configs/demo.yaml --prompt "Explain what a hash map is."
+python -m kiln checkpoints
+python -m kiln evaluate --config configs/demo.yaml --adapter demo
+python -m kiln serve --config configs/demo.yaml --adapter demo
+python -m kiln generate --config configs/demo.yaml --adapter demo --prompt "Explain what a hash map is."
 python -m kiln templates
 python -m kiln templates --id explain-topic --field topic="a hash map"
 python -m kiln batch --stub --input data/batch_prompts.jsonl --output artifacts/batch.jsonl
@@ -100,6 +101,7 @@ python -m kiln export --format csv --output artifacts/eval_export.csv
 ## API
 
 - `GET /health` reports model name, device, and whether an adapter loaded.
+- `GET /checkpoints` lists saved adapters under `checkpoints/`. `POST /checkpoints/load` switches the running generator to one of those adapters for later generate calls.
 - `GET /ready` reports whether a generator is loaded.
 - `GET /metrics` reports request counts, generate calls, last latency, and the last request id.
 - `GET /prompts` returns the fixed eval suite used by the workshop chips.
@@ -169,8 +171,8 @@ Smoke train (`configs/smoke.yaml`, tiny-gpt2, 8 steps) is for tests and first-ru
 - LoRA trains a small set of adapter weights instead of the full backbone. The demo config evaluates validation loss every 40 steps and writes `loss_history.json` beside the adapter. `python -m kiln runs` reprints that summary.
 - The instruction set is original, bundled under `data/`, and written in a concise study-tutor voice. `inspect` checks duplicates and length before `prepare`. Dataset card: [data/CARD.md](data/CARD.md).
 - Evaluation reports validation loss and perplexity for the base model and the adapter, plus a fixed prompt suite with side-by-side generations, reference-free text metrics, and held-out overlap against gold answers (exact match, token F1, LCS F1).
-- Serving exposes `GET /health`, `GET /ready`, `GET /metrics`, `GET /prompts`, and `POST /generate` for the base model and the adapter. Non-stream generate responses include `request_id`, `latency_ms`, and `completion_tokens`.
-- The workshop UI fires the same prompt at both chambers, streams tokens as they arrive, and shows the decode settings plus live distinct-1 and repetition for each completion. Dataset, last-eval, serve-metrics, and firing-history panels sit around the chambers.
+- Serving exposes `GET /health`, `GET /ready`, `GET /metrics`, `GET /prompts`, `GET /checkpoints`, and `POST /generate` for the base model and the adapter. `POST /checkpoints/load` switches the active saved adapter. Non-stream generate responses include `request_id`, `latency_ms`, and `completion_tokens`.
+- The workshop UI fires the same prompt at both chambers, streams tokens as they arrive, and shows the decode settings plus live distinct-1 and repetition for each completion. A saved-adapter picker lists checkpoints and loads one for generate. Dataset, last-eval, serve-metrics, and firing-history panels sit around the chambers.
 
 Details: [docs/design.md](docs/design.md).
 
