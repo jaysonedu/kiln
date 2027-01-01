@@ -1,6 +1,9 @@
 const healthEl = document.getElementById("health");
 const form = document.getElementById("order");
 const fireBtn = document.getElementById("fire");
+const previewTokens = document.getElementById("preview-tokens");
+const tokenPreviewStatus = document.getElementById("token-preview-status");
+const tokenList = document.getElementById("token-list");
 const chambers = document.getElementById("chambers");
 const promptEl = document.getElementById("prompt");
 const presetsEl = document.getElementById("presets");
@@ -961,6 +964,40 @@ fireBatch.addEventListener("click", async () => {
     batchStatus.textContent = "Batch generate failed.";
   } finally {
     fireBatch.disabled = false;
+  }
+});
+
+previewTokens.addEventListener("click", async () => {
+  const prompt = promptEl.value.trim();
+  if (!prompt) {
+    tokenPreviewStatus.textContent = "Enter a prompt before previewing tokens.";
+    return;
+  }
+  previewTokens.disabled = true;
+  try {
+    const response = await fetch("/tokenize", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt }),
+    });
+    const payload = await response.json();
+    if (!response.ok) {
+      tokenPreviewStatus.textContent = payload.detail || "Token preview failed.";
+      return;
+    }
+    tokenList.replaceChildren();
+    (payload.tokens || []).forEach((token, index) => {
+      const item = document.createElement("li");
+      const id = Array.isArray(payload.token_ids) ? payload.token_ids[index] : undefined;
+      item.textContent = id === undefined ? token : `${token} · ${id}`;
+      tokenList.appendChild(item);
+    });
+    tokenPreviewStatus.textContent =
+      `${payload.token_count} tokens · tokenizer ${payload.tokenizer} · formatted prompt ready`;
+  } catch (error) {
+    tokenPreviewStatus.textContent = "Token preview failed.";
+  } finally {
+    previewTokens.disabled = false;
   }
 });
 
