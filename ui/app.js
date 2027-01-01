@@ -491,7 +491,7 @@ function exportHref(firingId, format) {
   return `/history/${encodeURIComponent(firingId)}/export?format=${encodeURIComponent(format)}`;
 }
 
-function fillExportSelect(firings) {
+function fillExportSelect(firings, selectNewest) {
   const previous = exportFiring.value;
   exportFiring.replaceChildren();
   if (!firings.length) {
@@ -510,7 +510,7 @@ function fillExportSelect(firings) {
     option.textContent = `${item.view} · ${item.prompt} · ${item.id}`;
     exportFiring.appendChild(option);
   });
-  exportFiring.value = firings.some((item) => item.id === previous) ? previous : firings[0].id;
+  exportFiring.value = !selectNewest && firings.some((item) => item.id === previous) ? previous : firings[0].id;
   syncExportLinks();
 }
 
@@ -700,6 +700,7 @@ async function rememberFiring(prompt, view, requestId, settings) {
     }
     historyStatus.textContent = "Saved this firing. Click it later to reopen.";
     await loadHistory();
+    fillExportSelect(loadedFirings, true);
   } catch (error) {
     historyStatus.textContent = "History write failed.";
   }
