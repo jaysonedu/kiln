@@ -64,6 +64,10 @@ Numbers in the README must come from a real run.
 
 Missing predictions count as wrong. Unknown or duplicate ids are errors.
 
+## Focused task recipe
+
+`append_eos` adds the end-of-sequence token to each training answer, and `lr_scheduler` picks the learning-rate schedule. Both default to the earlier behavior. `python -m kiln task-bench` compares baselines with the original and improved recipes on the same base model and refuses configs that could train on the test split. Results: [results/home-commands.md](results/home-commands.md).
+
 ## Serving
 
 FastAPI loads the tokenizer and either the base model or the base model plus adapter.
