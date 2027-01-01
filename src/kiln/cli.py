@@ -33,6 +33,7 @@ from kiln.history import load_run
 from kiln.inspect import DEFAULT_QUALITY, inspect_dataset
 from kiln.preview import DEFAULT_PREVIEW_LIMIT, preview_dataset
 from kiln.recent import remember_prompt
+from kiln.run_log import latest_run_log
 from kiln.search import search_prompts
 from kiln.paths import DEFAULT_INSTRUCTIONS, DEFAULT_STATS, DEFAULT_TRAIN, DEFAULT_VAL
 from kiln.serve import create_app, load_generator
@@ -78,6 +79,9 @@ def build_parser() -> argparse.ArgumentParser:
     runs = sub.add_parser("runs", help="Print the last train summary and loss history for a config.")
     runs.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     runs.add_argument("--adapter", default=None, help="Saved adapter id or checkpoints/ path.")
+
+    log = sub.add_parser("log", help="Print the latest training log.")
+    log.add_argument("--adapter", default=None, help="Saved adapter id or checkpoints/ path.")
 
     checkpoints = sub.add_parser("checkpoints", help="List saved LoRA adapters under checkpoints/.")
     checkpoints.add_argument("--root", type=Path, default=None, help="Directory to scan. Defaults to checkpoints/.")
@@ -330,6 +334,15 @@ def main(argv: list[str] | None = None) -> int:
             model_name=config.model_name,
             serve={"ready": False, "status": "not serving", "generator_loaded": False},
         )
+        json.dump(report, sys.stdout, indent=2, default=str)
+        sys.stdout.write("\n")
+        return 0
+    if args.command == "log":
+        try:
+            report = latest_run_log(adapter_dir=args.adapter)
+        except FileNotFoundError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
         json.dump(report, sys.stdout, indent=2, default=str)
         sys.stdout.write("\n")
         return 0

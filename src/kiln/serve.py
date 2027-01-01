@@ -39,6 +39,7 @@ from kiln.preview import DEFAULT_PREVIEW_LIMIT, preview_dataset
 from kiln.paths import CHECKPOINTS_DIR, DEFAULT_INSTRUCTIONS, REPO_ROOT
 from kiln.prompts import load_suite, reset_suite, save_suite
 from kiln.recent import remember_prompt
+from kiln.run_log import latest_run_log
 from kiln.search import search_prompts
 from kiln.summary import build_run_summary
 from kiln.templates import list_templates, render_template
@@ -417,6 +418,16 @@ def create_app(generator: Any | None = None, checkpoints_root: Path | None = Non
             return preview_dataset(limit=limit)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/train/log")
+    def train_log() -> dict[str, Any]:
+        adapter_dir = None
+        if app.state.generator is not None:
+            adapter_dir = app.state.generator.health().get("adapter_dir")
+        try:
+            return latest_run_log(adapter_dir=adapter_dir, checkpoints_root=app.state.checkpoints_root)
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
 
     @app.get("/summary")
     def run_summary() -> dict[str, Any]:
