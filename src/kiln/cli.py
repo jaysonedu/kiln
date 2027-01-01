@@ -26,6 +26,7 @@ from kiln.history import load_run
 from kiln.inspect import DEFAULT_QUALITY, inspect_dataset
 from kiln.paths import DEFAULT_INSTRUCTIONS, DEFAULT_STATS, DEFAULT_TRAIN, DEFAULT_VAL
 from kiln.serve import create_app, load_generator
+from kiln.summary import build_run_summary
 from kiln.templates import list_templates, render_template
 from kiln.train import train_lora
 
@@ -60,6 +61,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     checkpoints = sub.add_parser("checkpoints", help="List saved LoRA adapters under checkpoints/.")
     checkpoints.add_argument("--root", type=Path, default=None, help="Directory to scan. Defaults to checkpoints/.")
+
+    summary = sub.add_parser("summary", help="Print data, train settings, last eval, and serve status for an adapter.")
+    summary.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+    summary.add_argument("--adapter", default=None, help="Saved adapter id or checkpoints/ path.")
 
     evaluate = sub.add_parser("evaluate", help="Compare base vs adapter loss and write a generation report.")
     evaluate.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
@@ -202,6 +207,18 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "checkpoints":
         adapters = list_adapters(args.root)
         json.dump({"count": len(adapters), "adapters": adapters}, sys.stdout, indent=2)
+        sys.stdout.write("\n")
+        return 0
+    if args.command == "summary":
+        config = load_config(args.config)
+        adapter = _adapter_path(config, args.adapter)
+        report = build_run_summary(
+            adapter_dir=adapter,
+            adapter_loaded=bool(adapter),
+            model_name=config.model_name,
+            serve={"ready": False, "status": "not serving", "generator_loaded": False},
+        )
+        json.dump(report, sys.stdout, indent=2, default=str)
         sys.stdout.write("\n")
         return 0
     if args.command == "runs":

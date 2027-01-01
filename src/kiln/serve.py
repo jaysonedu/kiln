@@ -31,6 +31,7 @@ from kiln.export import load_metrics, render_export
 from kiln.inspect import inspect_examples
 from kiln.paths import CHECKPOINTS_DIR, DEFAULT_INSTRUCTIONS, REPO_ROOT
 from kiln.prompts import EVAL_PROMPTS
+from kiln.summary import build_run_summary
 from kiln.templates import list_templates, render_template
 
 UI_DIR = REPO_ROOT / "ui"
@@ -202,6 +203,25 @@ def create_app(generator: Any | None = None, checkpoints_root: Path | None = Non
         report["input"] = "data/instructions.jsonl"
         report["card"] = "data/CARD.md"
         return report
+
+    @app.get("/summary")
+    def run_summary() -> dict[str, Any]:
+        health_payload: dict[str, Any] = {}
+        if app.state.generator is not None:
+            health_payload = app.state.generator.health()
+        serve_status = app.state.stats.snapshot()
+        serve_status["ready"] = app.state.generator is not None
+        serve_status["status"] = "ok" if app.state.generator is not None else "generator is not loaded"
+        serve_status["generator_loaded"] = app.state.generator is not None
+        serve_status["model_name"] = health_payload.get("model_name")
+        serve_status["adapter_loaded"] = health_payload.get("adapter_loaded")
+        serve_status["device"] = health_payload.get("device")
+        return build_run_summary(
+            adapter_dir=health_payload.get("adapter_dir"),
+            adapter_loaded=health_payload.get("adapter_loaded"),
+            model_name=health_payload.get("model_name"),
+            serve=serve_status,
+        )
 
     @app.get("/eval")
     def eval_snapshot() -> dict[str, Any]:
