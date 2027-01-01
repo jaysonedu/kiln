@@ -27,6 +27,7 @@ from kiln.generate import (
 from kiln.batch import MAX_BATCH, generate_batch
 from kiln.compare import compare_prompts
 from kiln.compare_generations import compare_generations
+from kiln.decode_presets import delete_preset, get_preset, load_presets, save_preset
 from kiln.data import load_jsonl
 from kiln.evaluate import DEFAULT_METRICS, DEFAULT_SUITE_REPORT, evaluate_suite
 from kiln.export import load_metrics, render_export
@@ -135,6 +136,18 @@ class HistoryBody(BaseModel):
 
 class TokenizeBody(BaseModel):
     prompt: str = Field(min_length=1)
+
+
+class DecodePresetBody(BaseModel):
+    name: str = Field(min_length=1, max_length=40)
+    temperature: float = Field(default=0.7, ge=0.0, le=2.0)
+    max_tokens: int = Field(default=40, ge=1, le=256)
+    top_p: float = Field(default=DEFAULT_TOP_P, ge=0.0, le=1.0)
+    repetition_penalty: float = Field(default=DEFAULT_REPETITION_PENALTY, ge=0.1, le=2.5)
+    min_tokens: int = Field(default=0, ge=0, le=256)
+    no_repeat_ngram_size: int = Field(default=0, ge=0, le=8)
+    seed: int | None = Field(default=None, ge=0)
+    stop: list[str] = Field(default_factory=lambda: list(DEFAULT_STOP))
 
 
 class GenerateBody(BaseModel):
@@ -481,6 +494,49 @@ def create_app(generator: Any | None = None, checkpoints_root: Path | None = Non
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         app.state.stats.generate_calls += len(rows) * (2 if body.variant == "both" else 1)
         return {"count": len(rows), "variant": body.variant, "rows": rows}
+
+    @app.get("/decode/presets")
+    def decode_presets() -> dict[str, Any]:
+        rows = load_presets()
+        return {"count": len(rows), "presets": rows}
+
+    @app.put("/decode/presets")
+    def save_decode_preset(body: DecodePresetBody) -> dict[str, Any]:
+        try:
+            return save_preset(
+                body.name,
+                {
+                    "temperature": body.temperature,
+                    "max_tokens": body.max_tokens,
+                    "top_p": body.top_p,
+                    "repetition_penalty": body.repetition_penalty,
+                    "min_tokens": body.min_tokens,
+                    "no_repeat_ngram_size": body.no_repeat_ngram_size,
+                    "seed": body.seed,
+                    "stop": body.stop,
+                },
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.delete("/decode/presets")
+    def delete_decode_preset(name: str = Query(min_length=1)) -> dict[str, Any]:
+        try:
+            return delete_preset(name)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=f"unknown preset: {exc.args[0]}") from exc
+
+    @app.get("/decode/presets/{name}")
+    def decode_preset(name: str) -> dict[str, Any]:
+        try:
+            row = get_preset(name)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        if row is None:
+            raise HTTPException(status_code=404, detail=f"unknown preset: {name}")
+        return row
 
     @app.post("/tokenize")
     def tokenize_prompt(body: TokenizeBody) -> dict[str, Any]:

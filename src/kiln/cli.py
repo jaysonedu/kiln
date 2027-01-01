@@ -25,6 +25,7 @@ from kiln.generate import (
     StubGenerator,
 )
 from kiln.compare_generations import compare_generations
+from kiln.decode_presets import delete_preset, get_preset, load_presets, save_preset
 from kiln.firings import get_firing, load_firings, record_firing
 from kiln.history import load_run
 from kiln.inspect import DEFAULT_QUALITY, inspect_dataset
@@ -200,6 +201,20 @@ def build_parser() -> argparse.ArgumentParser:
     tokenize.add_argument("--prompt", required=True)
     tokenize.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     tokenize.add_argument("--stub", action="store_true", help="Use whitespace tokens and skip the model tokenizer.")
+
+    presets = sub.add_parser("presets", help="List, save, or load named decode presets.")
+    presets.add_argument("--save", dest="save_name", default=None, help="Save the current flags as this preset name.")
+    presets.add_argument("--load", dest="load_name", default=None, help="Print one saved preset.")
+    presets.add_argument("--delete", dest="delete_name", default=None, help="Delete one saved preset.")
+    presets.add_argument("--temperature", type=float, default=0.7)
+    presets.add_argument("--max-tokens", type=int, default=40)
+    presets.add_argument("--top-p", type=float, default=DEFAULT_TOP_P)
+    presets.add_argument("--repetition-penalty", type=float, default=DEFAULT_REPETITION_PENALTY)
+    presets.add_argument("--min-tokens", type=int, default=0)
+    presets.add_argument("--no-repeat-ngram-size", type=int, default=0)
+    presets.add_argument("--seed", type=int, default=None)
+    presets.add_argument("--stop", action="append", default=None)
+    presets.add_argument("--no-stop", action="store_true")
     return parser
 
 
@@ -460,6 +475,42 @@ def main(argv: list[str] | None = None) -> int:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         json.dump({"count": report["count"], "wins": report["wins"], "output": str(args.output)}, sys.stdout, indent=2)
+        sys.stdout.write("\n")
+        return 0
+    if args.command == "presets":
+        try:
+            if args.delete_name:
+                report = delete_preset(args.delete_name)
+            elif args.load_name:
+                row = get_preset(args.load_name)
+                if row is None:
+                    print(f"unknown preset: {args.load_name}", file=sys.stderr)
+                    return 1
+                report = row
+            elif args.save_name:
+                report = save_preset(
+                    args.save_name,
+                    {
+                        "temperature": args.temperature,
+                        "max_tokens": args.max_tokens,
+                        "top_p": args.top_p,
+                        "repetition_penalty": args.repetition_penalty,
+                        "min_tokens": args.min_tokens,
+                        "no_repeat_ngram_size": args.no_repeat_ngram_size,
+                        "seed": args.seed,
+                        "stop": list(_stop_from_args(args)),
+                    },
+                )
+            else:
+                rows = load_presets()
+                report = {"count": len(rows), "presets": rows}
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        except KeyError as exc:
+            print(f"unknown preset: {exc.args[0]}", file=sys.stderr)
+            return 1
+        json.dump(report, sys.stdout, indent=2)
         sys.stdout.write("\n")
         return 0
     if args.command == "tokenize":
