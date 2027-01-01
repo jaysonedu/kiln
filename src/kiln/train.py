@@ -32,20 +32,27 @@ def ensure_splits(config: TrainConfig) -> None:
     )
 
 
-def encode_example(example: Example, tokenizer: Any, max_length: int) -> EncodedExample:
+def encode_example(
+    example: Example, tokenizer: Any, max_length: int, append_eos: bool = False
+) -> EncodedExample:
     text = format_example(example)
+    # Reserve one position so the end-of-answer token is never truncated away.
+    budget = max_length - 1 if append_eos else max_length
     prefix = format_prompt(example.instruction)
     encoded = tokenizer(
         text,
         add_special_tokens=True,
         truncation=True,
-        max_length=max_length,
+        max_length=budget,
     )
-    prefix_ids = tokenizer(prefix, add_special_tokens=True, truncation=True, max_length=max_length)[
+    prefix_ids = tokenizer(prefix, add_special_tokens=True, truncation=True, max_length=budget)[
         "input_ids"
     ]
     input_ids = list(encoded["input_ids"])
     attention_mask = list(encoded["attention_mask"])
+    if append_eos:
+        input_ids.append(tokenizer.eos_token_id)
+        attention_mask.append(1)
     labels = list(input_ids)
     prefix_len = min(len(prefix_ids), len(labels))
     for index in range(prefix_len):
@@ -56,8 +63,10 @@ def encode_example(example: Example, tokenizer: Any, max_length: int) -> Encoded
 
 
 class InstructionDataset:
-    def __init__(self, examples: list[Example], tokenizer: Any, max_length: int) -> None:
-        self.rows = [encode_example(example, tokenizer, max_length) for example in examples]
+    def __init__(
+        self, examples: list[Example], tokenizer: Any, max_length: int, append_eos: bool = False
+    ) -> None:
+        self.rows = [encode_example(example, tokenizer, max_length, append_eos) for example in examples]
 
     def __len__(self) -> int:
         return len(self.rows)
@@ -122,8 +131,8 @@ def train_lora(config: TrainConfig) -> dict[str, Any]:
     train_examples = load_jsonl(config.train_path)
     val_examples = load_jsonl(config.val_path)
     model, tokenizer = build_lora_model(config)
-    train_ds = InstructionDataset(train_examples, tokenizer, config.max_length)
-    val_ds = InstructionDataset(val_examples, tokenizer, config.max_length)
+    train_ds = InstructionDataset(train_examples, tokenizer, config.max_length, config.append_eos)
+    val_ds = InstructionDataset(val_examples, tokenizer, config.max_length, config.append_eos)
 
     config.output_dir.mkdir(parents=True, exist_ok=True)
     use_cuda = torch.cuda.is_available()
@@ -137,6 +146,7 @@ def train_lora(config: TrainConfig) -> dict[str, Any]:
         num_train_epochs=config.epochs,
         max_steps=config.max_steps,
         warmup_steps=config.warmup_steps,
+        lr_scheduler_type=config.lr_scheduler,
         logging_steps=config.logging_steps,
         save_strategy="no",
         report_to=[],

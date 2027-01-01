@@ -1,0 +1,21 @@
+# Ablation: the original recipe plus an end-of-answer token.
+model_name: distilgpt2
+output_dir: checkpoints/task-baseline-eos
+train_path: data/tasks/home-commands/train.jsonl
+val_path: data/tasks/home-commands/dev.jsonl
+max_length: 128
+seed: 17
+lora_rank: 8
+lora_alpha: 16
+lora_dropout: 0.05
+target_modules: [c_attn]
+learning_rate: 0.0002
+weight_decay: 0.01
+epochs: 3
+max_steps: 160
+batch_size: 2
+gradient_accumulation_steps: 2
+warmup_steps: 8
+logging_steps: 20
+eval_steps: 40
+append_eos: true

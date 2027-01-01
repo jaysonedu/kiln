@@ -1,0 +1,4163 @@
+{
+ "task": "home-commands",
+ "split": "test",
+ "model_name": "distilgpt2",
+ "decoding": {
+  "strategy": "greedy",
+  "max_new_tokens": 24,
+  "repetition_penalty": 1.0
+ },
+ "few_shot": {
+  "shots": 8,
+  "selection": "word overlap with training commands"
+ },
+ "recipes": {
+  "baseline_recipe": {
+   "lora_rank": 8,
+   "lora_alpha": 16,
+   "target_modules": [
+    "c_attn"
+   ],
+   "learning_rate": 0.0002,
+   "lr_scheduler": "linear",
+   "append_eos": false,
+   "max_steps": 160,
+   "batch_size": 2,
+   "gradient_accumulation_steps": 2,
+   "warmup_steps": 8,
+   "seed": 17,
+   "adapter": "checkpoints/task-baseline",
+   "train_seconds": 29.6,
+   "dev_loss": 0.461206
+  },
+  "baseline_eos": {
+   "lora_rank": 8,
+   "lora_alpha": 16,
+   "target_modules": [
+    "c_attn"
+   ],
+   "learning_rate": 0.0002,
+   "lr_scheduler": "linear",
+   "append_eos": true,
+   "max_steps": 160,
+   "batch_size": 2,
+   "gradient_accumulation_steps": 2,
+   "warmup_steps": 8,
+   "seed": 17,
+   "adapter": "checkpoints/task-baseline-eos",
+   "train_seconds": 30.6,
+   "dev_loss": 0.481215
+  },
+  "recipe": {
+   "lora_rank": 16,
+   "lora_alpha": 32,
+   "target_modules": [
+    "c_attn",
+    "c_proj",
+    "c_fc"
+   ],
+   "learning_rate": 0.001,
+   "lr_scheduler": "cosine",
+   "append_eos": true,
+   "max_steps": 160,
+   "batch_size": 4,
+   "gradient_accumulation_steps": 1,
+   "warmup_steps": 16,
+   "seed": 17,
+   "adapter": "checkpoints/task-recipe",
+   "train_seconds": 31.0,
+   "dev_loss": 3.7e-05
+  }
+ },
+ "count": 120,
+ "target": "recipe",
+ "systems": [
+  {
+   "name": "lookup",
+   "label": "Copy nearest training answer (no model)",
+   "seconds": 0.2,
+   "count": 120,
+   "missing": 0,
+   "exact_count": 0,
+   "exact_match": 0.0,
+   "exact_match_ci95": [
+    0.0,
+    0.031
+   ],
+   "valid_format": 1.0,
+   "field_accuracy": 0.6556,
+   "per_field": {
+    "device": 0.7083,
+    "room": 0.8,
+    "level": 0.4583
+   },
+   "per_template": {
+    "test-t01": 0.0,
+    "test-t02": 0.0,
+    "test-t03": 0.0,
+    "test-t04": 0.0,
+    "test-t05": 0.0
+   }
+  },
+  {
+   "name": "zero_shot",
+   "label": "Base model, zero-shot",
+   "seconds": 4.0,
+   "count": 120,
+   "missing": 0,
+   "exact_count": 0,
+   "exact_match": 0.0,
+   "exact_match_ci95": [
+    0.0,
+    0.031
+   ],
+   "valid_format": 0.0,
+   "field_accuracy": 0.0,
+   "per_field": {
+    "device": 0.0,
+    "room": 0.0,
+    "level": 0.0
+   },
+   "per_template": {
+    "test-t01": 0.0,
+    "test-t02": 0.0,
+    "test-t03": 0.0,
+    "test-t04": 0.0,
+    "test-t05": 0.0
+   }
+  },
+  {
+   "name": "few_shot",
+   "label": "Base model, 8 retrieved examples",
+   "seconds": 14.6,
+   "count": 120,
+   "missing": 0,
+   "exact_count": 31,
+   "exact_match": 0.2583,
+   "exact_match_ci95": [
+    0.1884,
+    0.3433
+   ],
+   "valid_format": 0.9833,
+   "field_accuracy": 0.6861,
+   "per_field": {
+    "device": 0.8,
+    "room": 0.7333,
+    "level": 0.525
+   },
+   "per_template": {
+    "test-t01": 0.2917,
+    "test-t02": 0.2917,
+    "test-t03": 0.1667,
+    "test-t04": 0.2083,
+    "test-t05": 0.3333
+   }
+  },
+  {
+   "name": "baseline_recipe",
+   "label": "LoRA, original recipe",
+   "seconds": 3.9,
+   "count": 120,
+   "missing": 0,
+   "exact_count": 0,
+   "exact_match": 0.0,
+   "exact_match_ci95": [
+    0.0,
+    0.031
+   ],
+   "valid_format": 0.0,
+   "field_accuracy": 0.5722,
+   "per_field": {
+    "device": 0.5667,
+    "room": 0.2417,
+    "level": 0.9083
+   },
+   "per_template": {
+    "test-t01": 0.0,
+    "test-t02": 0.0,
+    "test-t03": 0.0,
+    "test-t04": 0.0,
+    "test-t05": 0.0
+   }
+  },
+  {
+   "name": "baseline_eos",
+   "label": "LoRA, original recipe + end token",
+   "seconds": 3.0,
+   "count": 120,
+   "missing": 0,
+   "exact_count": 14,
+   "exact_match": 0.1167,
+   "exact_match_ci95": [
+    0.0708,
+    0.1863
+   ],
+   "valid_format": 0.15,
+   "field_accuracy": 0.55,
+   "per_field": {
+    "device": 0.575,
+    "room": 0.2167,
+    "level": 0.8583
+   },
+   "per_template": {
+    "test-t01": 0.125,
+    "test-t02": 0.0833,
+    "test-t03": 0.0833,
+    "test-t04": 0.2083,
+    "test-t05": 0.0833
+   }
+  },
+  {
+   "name": "recipe",
+   "label": "LoRA, improved recipe",
+   "seconds": 2.7,
+   "count": 120,
+   "missing": 0,
+   "exact_count": 120,
+   "exact_match": 1.0,
+   "exact_match_ci95": [
+    0.969,
+    1.0
+   ],
+   "valid_format": 1.0,
+   "field_accuracy": 1.0,
+   "per_field": {
+    "device": 1.0,
+    "room": 1.0,
+    "level": 1.0
+   },
+   "per_template": {
+    "test-t01": 1.0,
+    "test-t02": 1.0,
+    "test-t03": 1.0,
+    "test-t04": 1.0,
+    "test-t05": 1.0
+   }
+  }
+ ],
+ "comparisons": [
+  {
+   "before": "lookup",
+   "after": "recipe",
+   "wins": 120,
+   "losses": 0,
+   "ties": 0,
+   "p_value": 1.5e-36
+  },
+  {
+   "before": "zero_shot",
+   "after": "recipe",
+   "wins": 120,
+   "losses": 0,
+   "ties": 0,
+   "p_value": 1.5e-36
+  },
+  {
+   "before": "few_shot",
+   "after": "recipe",
+   "wins": 89,
+   "losses": 0,
+   "ties": 31,
+   "p_value": 3.23e-27
+  },
+  {
+   "before": "baseline_recipe",
+   "after": "recipe",
+   "wins": 120,
+   "losses": 0,
+   "ties": 0,
+   "p_value": 1.5e-36
+  },
+  {
+   "before": "baseline_eos",
+   "after": "recipe",
+   "wins": 106,
+   "losses": 0,
+   "ties": 14,
+   "p_value": 2.47e-32
+  }
+ ],
+ "cases": [
+  {
+   "id": "test-001",
+   "template": "test-t01",
+   "instruction": "I'd like the lamp over in the study set at 60 percent.",
+   "expected": "device=light; room=office; level=60",
+   "outputs": {
+    "lookup": {
+     "text": "device=fan; room=office; level=60",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "I'd like the lamp over in the study set at 60 percent.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=light; room=office; level=60",
+     "exact": true
+    },
+    "baseline_recipe": {
+     "text": "device=light; room=lamp; level=60; level=60; level=60; level=60",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=light; room=lamp; level=60",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=light; room=office; level=60",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-002",
+   "template": "test-t02",
+   "instruction": "Switch the bed room fan over to 5%, thanks.",
+   "expected": "device=fan; room=bedroom; level=5",
+   "outputs": {
+    "lookup": {
+     "text": "device=light; room=bedroom; level=5",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The bed room fan is a small, small, and very small fan that is very small. The fan is a small",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=light; room=bedroom; level=5",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=sleep; room=labor; room=labor; room=labor; room=labor;",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=sleep; room=room; room=room",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=fan; room=bedroom; level=5",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-003",
+   "template": "test-t03",
+   "instruction": "Let the heater run at 50 percent in the living room.",
+   "expected": "device=heater; room=lounge; level=50",
+   "outputs": {
+    "lookup": {
+     "text": "device=speaker; room=lounge; level=45",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The heater is not working.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=speaker; room=lounge; level=45",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=heater; room=heater; level=50; level=50; level=50; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=heater; room=living room; level=50",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=heater; room=lounge; level=50",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-004",
+   "template": "test-t04",
+   "instruction": "Now in the bedroom: stereo to 20 percent.",
+   "expected": "device=speaker; room=bedroom; level=20",
+   "outputs": {
+    "lookup": {
+     "text": "device=speaker; room=bedroom; level=70",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The video is available on YouTube.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=speaker; room=hallway; level=20",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=device; room=room; level=20; level=20; level=20; level=20;",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=room; room=room; room=room",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=speaker; room=bedroom; level=20",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-005",
+   "template": "test-t05",
+   "instruction": "Kindly have the bedroom's lamp at a level of 80.",
+   "expected": "device=light; room=bedroom; level=80",
+   "outputs": {
+    "lookup": {
+     "text": "device=light; room=bedroom; level=90",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The lamp is a light source that can be used to illuminate the room.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=light; room=bedroom; level=80",
+     "exact": true
+    },
+    "baseline_recipe": {
+     "text": "device=light; room=lamp; level=80; level=80; level=80; level=80",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=light; room=room; level=80",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=light; room=bedroom; level=80",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-006",
+   "template": "test-t01",
+   "instruction": "I'd like the heater over in the bed room set at 10 percent.",
+   "expected": "device=heater; room=bedroom; level=10",
+   "outputs": {
+    "lookup": {
+     "text": "device=fan; room=bedroom; level=10",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "I'd like the heater over in the bed room set at 10 percent.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=heater; room=bedroom; level=10",
+     "exact": true
+    },
+    "baseline_recipe": {
+     "text": "device=heater; room=heater; room=heater; room=heater; room=heater",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=heater; room=heater; room=heater; room=heater",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=heater; room=bedroom; level=10",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-007",
+   "template": "test-t02",
+   "instruction": "Switch the kitchen blinds over to 30%, thanks.",
+   "expected": "device=blinds; room=kitchen; level=30",
+   "outputs": {
+    "lookup": {
+     "text": "device=blinds; room=lounge; level=30",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The following instructions are provided for the blinds:",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=blinds; room=kitchen; level=30",
+     "exact": true
+    },
+    "baseline_recipe": {
+     "text": "device=blinds; room=homes; level=30; level=30; level=30; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=blinds; room=blinds; room=blinds",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=blinds; room=kitchen; level=30",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-008",
+   "template": "test-t03",
+   "instruction": "Let the fan run at 50 percent in the bedroom.",
+   "expected": "device=fan; room=bedroom; level=50",
+   "outputs": {
+    "lookup": {
+     "text": "device=fan; room=office; level=50",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The fan runs at 50 percent in the bedroom.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=fan; room=lounge; level=50",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=fan; room=room; level=50; level=50; level=50; level=50;",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=fan; room=room; level=50",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=fan; room=bedroom; level=50",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-009",
+   "template": "test-t04",
+   "instruction": "Now in the lounge: blinds to 55 percent.",
+   "expected": "device=blinds; room=lounge; level=55",
+   "outputs": {
+    "lookup": {
+     "text": "device=blinds; room=lounge; level=35",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The blinds are not blinds.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=blinds; room=lounge; level=35",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=blinds; room=lounge; level=55; level=55; level=55; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=blinds; room=room;",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=blinds; room=lounge; level=55",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-010",
+   "template": "test-t05",
+   "instruction": "Kindly have the living room's shades at a level of 20.",
+   "expected": "device=blinds; room=lounge; level=20",
+   "outputs": {
+    "lookup": {
+     "text": "device=blinds; room=lounge; level=75",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The room is a small room with a large room with a large room with a large room with a large room with a",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=blinds; room=lounge; level=20",
+     "exact": true
+    },
+    "baseline_recipe": {
+     "text": "device=livingroom; level=20; level=20; level=20; level=20; level=20",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=living room; level=20",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=blinds; room=lounge; level=20",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-011",
+   "template": "test-t01",
+   "instruction": "I'd like the radiator over in the bed room set at 20 percent.",
+   "expected": "device=heater; room=bedroom; level=20",
+   "outputs": {
+    "lookup": {
+     "text": "device=light; room=bedroom; level=20",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "I'd like the radiator over in the bed room set at 20 percent.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=heater; room=bedroom; level=20",
+     "exact": true
+    },
+    "baseline_recipe": {
+     "text": "device=heater; room=room; room=room; room=room; room=room; room=room",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=heater; room=room; room=room",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=heater; room=bedroom; level=20",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-012",
+   "template": "test-t02",
+   "instruction": "Switch the kitchen shades over to 15%, thanks.",
+   "expected": "device=blinds; room=kitchen; level=15",
+   "outputs": {
+    "lookup": {
+     "text": "device=blinds; room=kitchen; level=65",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The kitchen shades are a bit more complex than the other shades, but they are still very simple.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=blinds; room=kitchen; level=65",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=kitchen; level=15; room=kitchen; level=15; level=15; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=kitchen; room=kitchen; level=15",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=blinds; room=kitchen; level=15",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-013",
+   "template": "test-t03",
+   "instruction": "Let the heater run at 60 percent in the bedroom.",
+   "expected": "device=heater; room=bedroom; level=60",
+   "outputs": {
+    "lookup": {
+     "text": "device=fan; room=bedroom; level=60",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The heater is not working.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=heater; room=home; level=60",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=heater; room=heater; level=60; level=60; level=60; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=heater; room=heater; level=60",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=heater; room=bedroom; level=60",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-014",
+   "template": "test-t04",
+   "instruction": "Now in the bedroom: shades to 20 percent.",
+   "expected": "device=blinds; room=bedroom; level=20",
+   "outputs": {
+    "lookup": {
+     "text": "device=blinds; room=bedroom; level=55",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The first thing you need to do is to get the color of the shades.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=blinds; room=hallway; level=55",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=room; level=20; level=20; level=20; level=20; level=20;",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=room; room=room; level=20",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=blinds; room=bedroom; level=20",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-015",
+   "template": "test-t05",
+   "instruction": "Kindly have the garage's light at a level of 75.",
+   "expected": "device=light; room=garage; level=75",
+   "outputs": {
+    "lookup": {
+     "text": "device=light; room=garage; level=95",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The garage is a small, open space with a large, open space with a large, open space with a large,",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=light; room=garage; level=75",
+     "exact": true
+    },
+    "baseline_recipe": {
+     "text": "device=light; level=75; level=75; level=75; level=75; level=75;",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=light; level=75",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=light; room=garage; level=75",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-016",
+   "template": "test-t01",
+   "instruction": "I'd like the shades over in the kitchen set at 60 percent.",
+   "expected": "device=blinds; room=kitchen; level=60",
+   "outputs": {
+    "lookup": {
+     "text": "device=blinds; room=kitchen; level=75",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "I'd like the shades over in the kitchen set at 60 percent.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=blinds; room=kitchen; level=75",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=environ; room=heater; level=60; level=60; level=60; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=environ; room=heater; level=60",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=blinds; room=kitchen; level=60",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-017",
+   "template": "test-t02",
+   "instruction": "Switch the corridor fan over to 60%, thanks.",
+   "expected": "device=fan; room=hallway; level=60",
+   "outputs": {
+    "lookup": {
+     "text": "device=light; room=hallway; level=60",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The following instructions are provided for the following instructions:",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=fan; room=hallway; level=60",
+     "exact": true
+    },
+    "baseline_recipe": {
+     "text": "device=device; room=hallway; level=60; level=60; level=60; level=60",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=device; room=hallway; level=60",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=fan; room=hallway; level=60",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-018",
+   "template": "test-t03",
+   "instruction": "Let the speaker run at 80 percent in the bedroom.",
+   "expected": "device=speaker; room=bedroom; level=80",
+   "outputs": {
+    "lookup": {
+     "text": "device=speaker; room=bedroom; level=60",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The speaker is not a speaker.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=speaker; room=kitchen; level=60",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=device; room=room; level=80; level=80; level=80; level=80;",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=device; room=room; level=80",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=speaker; room=bedroom; level=80",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-019",
+   "template": "test-t04",
+   "instruction": "Now in the lounge: ventilator to 10 percent.",
+   "expected": "device=fan; room=lounge; level=10",
+   "outputs": {
+    "lookup": {
+     "text": "device=fan; room=lounge; level=75",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The ventilator is a small, small, small, small, small, small, small, small, small,",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=light; room=lounge; level=70",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=ventilator; room=tour; level=10; level=10; level=10; level",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=ventilator; room=tour; room=tour",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=fan; room=lounge; level=10",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-020",
+   "template": "test-t05",
+   "instruction": "Kindly have the office's radiator at a level of 55.",
+   "expected": "device=heater; room=office; level=55",
+   "outputs": {
+    "lookup": {
+     "text": "device=heater; room=office; level=5",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The radiator is a very simple and simple radiator. It is a simple radiator with a very simple radiator. It is a",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=heater; room=office; level=5",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=hallway; room=hallway; level=55; level=55; level=55; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=hallway; room=hallway; level=55",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=heater; room=office; level=55",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-021",
+   "template": "test-t01",
+   "instruction": "I'd like the radiator over in the kitchen set at 30 percent.",
+   "expected": "device=heater; room=kitchen; level=30",
+   "outputs": {
+    "lookup": {
+     "text": "device=heater; room=kitchen; level=50",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "I'd like the radiator over in the kitchen set at 30 percent.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=heater; room=kitchen; level=50",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=heater; room=heater; level=30; level=30; level=30; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=heater; room=heater; level=30",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=heater; room=kitchen; level=30",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-022",
+   "template": "test-t02",
+   "instruction": "Switch the lounge light over to 5%, thanks.",
+   "expected": "device=light; room=lounge; level=5",
+   "outputs": {
+    "lookup": {
+     "text": "device=speaker; room=lounge; level=5",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The LED is a light source that is used to illuminate the room. The LED is a light source that is used to",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=light; room=lounge; level=5",
+     "exact": true
+    },
+    "baseline_recipe": {
+     "text": "device=light; room=lounge; level=5; level=5; level=5; level=5",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=light; room=lounge; level=5",
+     "exact": true
+    },
+    "recipe": {
+     "text": "device=light; room=lounge; level=5",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-023",
+   "template": "test-t03",
+   "instruction": "Let the lamp run at 10 percent in the kitchen.",
+   "expected": "device=light; room=kitchen; level=10",
+   "outputs": {
+    "lookup": {
+     "text": "device=heater; room=kitchen; level=10",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The lamp is a small, light-weight, light-weight, light-weight lamp. The lamp is a small",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=light; room=kitchen; level=10",
+     "exact": true
+    },
+    "baseline_recipe": {
+     "text": "device=light; room=heater; level=10; level=10; level=10; level=10",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=light; room=heater; level=10",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=light; room=kitchen; level=10",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-024",
+   "template": "test-t04",
+   "instruction": "Now in the bedroom: light to 50 percent.",
+   "expected": "device=light; room=bedroom; level=50",
+   "outputs": {
+    "lookup": {
+     "text": "device=light; room=bedroom; level=95",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The light is on the floor.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=light; room=lounge; level=75",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=light; room=room; level=50; level=50; level=50; level=50;",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=light; room=room; room=room",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=light; room=bedroom; level=50",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-025",
+   "template": "test-t05",
+   "instruction": "Kindly have the study's light at a level of 45.",
+   "expected": "device=light; room=office; level=45",
+   "outputs": {
+    "lookup": {
+     "text": "device=blinds; room=office; level=45",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The study was conducted in collaboration with the University of California, Berkeley, and the National Institutes of Health.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=light; room=lounge; level=45",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=light; level=45; level=45; level=45; level=45; level=45;",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=light; level=45",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=light; room=office; level=45",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-026",
+   "template": "test-t01",
+   "instruction": "I'd like the radiator over in the study set at 15 percent.",
+   "expected": "device=heater; room=office; level=15",
+   "outputs": {
+    "lookup": {
+     "text": "device=heater; room=lounge; level=15",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "I'd like the radiator over in the study set at 15 percent.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=heater; room=lounge; level=15",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=device; room=homed; room=homed; room=homed; room=homed;",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=device; room=homes; room=homes; level=15",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=heater; room=office; level=15",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-027",
+   "template": "test-t02",
+   "instruction": "Switch the bedroom shades over to 10%, thanks.",
+   "expected": "device=blinds; room=bedroom; level=10",
+   "outputs": {
+    "lookup": {
+     "text": "device=blinds; room=hallway; level=40",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The following is a video of the instruction.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=light; room=room; level=10",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=room; room=room; level=10; level=10; level=10; level=10;",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=room; room=room; level=10",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=blinds; room=bedroom; level=10",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-028",
+   "template": "test-t03",
+   "instruction": "Let the blinds run at 35 percent in the kitchen.",
+   "expected": "device=blinds; room=kitchen; level=35",
+   "outputs": {
+    "lookup": {
+     "text": "device=blinds; room=kitchen; level=40",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The blinds are not allowed to run at 35 percent in the kitchen.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=blinds; room=kitchen; level=40",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=blinds; room=homes; level=35; level=35; level=35; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=blinds; room=homes; level=35",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=blinds; room=kitchen; level=35",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-029",
+   "template": "test-t04",
+   "instruction": "Now in the corridor: lamp to 5 percent.",
+   "expected": "device=light; room=hallway; level=5",
+   "outputs": {
+    "lookup": {
+     "text": "device=light; room=hallway; level=70",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The lamp is a light source. The lamp is a light source. The lamp is a light source. The lamp is",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=light; room=hallway; level=70",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=light; room=hallway; level=5; level=5; level=5; level=5",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=light; room=hallway; level=5",
+     "exact": true
+    },
+    "recipe": {
+     "text": "device=light; room=hallway; level=5",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-030",
+   "template": "test-t05",
+   "instruction": "Kindly have the bedroom's blinds at a level of 60.",
+   "expected": "device=blinds; room=bedroom; level=60",
+   "outputs": {
+    "lookup": {
+     "text": "device=fan; room=bedroom; level=60",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The bedroom is a small room with a large room with a large room with a large room with a large room with a",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=speaker; room=bedroom; level=60",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=blinds; room=homes; level=60; level=60; level=60; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=blinds; room=blinds; level=60",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=blinds; room=bedroom; level=60",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-031",
+   "template": "test-t01",
+   "instruction": "I'd like the fan over in the bed room set at 45 percent.",
+   "expected": "device=fan; room=bedroom; level=45",
+   "outputs": {
+    "lookup": {
+     "text": "device=fan; room=lounge; level=45",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "I'd like to see the fan over in the bed room set at 45 percent.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=fan; room=bedroom; level=45",
+     "exact": true
+    },
+    "baseline_recipe": {
+     "text": "device=fan; room=room; room=room; level=45; level=45; level=45;",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=fan; room=room; room=room",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=fan; room=bedroom; level=45",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-032",
+   "template": "test-t02",
+   "instruction": "Switch the bed room radiator over to 85%, thanks.",
+   "expected": "device=heater; room=bedroom; level=85",
+   "outputs": {
+    "lookup": {
+     "text": "device=fan; room=bedroom; level=85",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The radiator is a very simple and simple radiator. It is a simple radiator that is easy to use and easy to use",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=heater; room=bedroom; level=85",
+     "exact": true
+    },
+    "baseline_recipe": {
+     "text": "device=heater; room=hort; room=hort; room=hort; room=hort",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=room; room=room; room=room",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=heater; room=bedroom; level=85",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-033",
+   "template": "test-t03",
+   "instruction": "Let the shades run at 10 percent in the corridor.",
+   "expected": "device=blinds; room=hallway; level=10",
+   "outputs": {
+    "lookup": {
+     "text": "device=blinds; room=hallway; level=30",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The shade is a shade of green.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=blinds; room=hallway; level=30",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=blindness; level=10; level=10; level=10; level=10; level=10",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=blindness; level=10",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=blinds; room=hallway; level=10",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-034",
+   "template": "test-t04",
+   "instruction": "Now in the garage: light to 40 percent.",
+   "expected": "device=light; room=garage; level=40",
+   "outputs": {
+    "lookup": {
+     "text": "device=heater; room=garage; level=40",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The light is a bit light, but it is not a light.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=light; room=garage; level=40",
+     "exact": true
+    },
+    "baseline_recipe": {
+     "text": "device=light; room=garage; level=40; level=40; level=40; level=40",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=light; room=garage; level=40",
+     "exact": true
+    },
+    "recipe": {
+     "text": "device=light; room=garage; level=40",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-035",
+   "template": "test-t05",
+   "instruction": "Kindly have the study's radiator at a level of 95.",
+   "expected": "device=heater; room=office; level=95",
+   "outputs": {
+    "lookup": {
+     "text": "device=heater; room=office; level=60",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The study was conducted in collaboration with the University of California, Santa Barbara, and the University of California, Santa Barbara.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=heater; room=lounge; level=95",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=device; room=hallway; level=95.95; level=95.95; level=95",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=device; room=device; level=95",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=heater; room=office; level=95",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-036",
+   "template": "test-t01",
+   "instruction": "I'd like the ventilator over in the study set at 10 percent.",
+   "expected": "device=fan; room=office; level=10",
+   "outputs": {
+    "lookup": {
+     "text": "device=fan; room=office; level=75",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "I'd like the ventilator over in the study set at 10 percent.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=speaker; room=office; level=10",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=ventilator; room=tectilator; room=tectilator; level=10;",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=ventilator; room=tectilator; room=tectilator; room=tect",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=fan; room=office; level=10",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-037",
+   "template": "test-t02",
+   "instruction": "Switch the lounge fan over to 15%, thanks.",
+   "expected": "device=fan; room=lounge; level=15",
+   "outputs": {
+    "lookup": {
+     "text": "device=speaker; room=lounge; level=15",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The following is a video of the video.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=speaker; room=lounge; level=15",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=lounge; room=lounge; level=15; level=15; level=15; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=lounge; room=lounge; level=15",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=fan; room=lounge; level=15",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-038",
+   "template": "test-t03",
+   "instruction": "Let the blinds run at 5 percent in the bed room.",
+   "expected": "device=blinds; room=bedroom; level=5",
+   "outputs": {
+    "lookup": {
+     "text": "device=fan; room=bedroom; level=10",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The blinds are not allowed to run at 5 percent.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=speaker; room=bedroom; level=10",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=blinds; room=blinds; room=blinds; room=blinds; room=blinds",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=blinds; room=blinds; room=blinds; room=blinds; room=blinds",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=blinds; room=bedroom; level=5",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-039",
+   "template": "test-t04",
+   "instruction": "Now in the study: heater to 45 percent.",
+   "expected": "device=heater; room=office; level=45",
+   "outputs": {
+    "lookup": {
+     "text": "device=heater; room=office; level=70",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The study was conducted in collaboration with the University of California, Santa Barbara, and the University of California, Santa Barbara.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=heater; room=kitchen; level=70",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=heater; room=heater; level=45; level=45; level=45; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=heater; room=heater; level=45",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=heater; room=office; level=45",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-040",
+   "template": "test-t05",
+   "instruction": "Kindly have the bedroom's lamp at a level of 85.",
+   "expected": "device=light; room=bedroom; level=85",
+   "outputs": {
+    "lookup": {
+     "text": "device=light; room=bedroom; level=90",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The lamp is a light source that can be used to illuminate the room.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=light; room=bedroom; level=90",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=light; room=room; level=85; level=85; level=85; level=85;",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=light; room=room; level=85",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=light; room=bedroom; level=85",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-041",
+   "template": "test-t01",
+   "instruction": "I'd like the ventilator over in the hallway set at 15 percent.",
+   "expected": "device=fan; room=hallway; level=15",
+   "outputs": {
+    "lookup": {
+     "text": "device=fan; room=hallway; level=5",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "I'd like the ventilator over in the hallway set at 15 percent.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=light; room=hallway; level=5",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=ventilator; room=hallway; level=15; level=15; level=15; level",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=ventilator; room=ventilator; level=15",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=fan; room=hallway; level=15",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-042",
+   "template": "test-t02",
+   "instruction": "Switch the hallway light over to 65%, thanks.",
+   "expected": "device=light; room=hallway; level=65",
+   "outputs": {
+    "lookup": {
+     "text": "device=blinds; room=hallway; level=65",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The hallway light is on the right side of the hallway.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=speaker; room=hallway; level=65",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=light; room=hallway; level=65; level=65; level=65; level=65",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=light; room=hallway; level=65",
+     "exact": true
+    },
+    "recipe": {
+     "text": "device=light; room=hallway; level=65",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-043",
+   "template": "test-t03",
+   "instruction": "Let the shades run at 65 percent in the bedroom.",
+   "expected": "device=blinds; room=bedroom; level=65",
+   "outputs": {
+    "lookup": {
+     "text": "device=blinds; room=bedroom; level=55",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The shade is a shade of green.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=speaker; room=lounge; level=65",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=blindness; room=room; level=65; level=65; level=65; level=65",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=room; room=room; level=65",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=blinds; room=bedroom; level=65",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-044",
+   "template": "test-t04",
+   "instruction": "Now in the kitchen: fan to 45 percent.",
+   "expected": "device=fan; room=kitchen; level=45",
+   "outputs": {
+    "lookup": {
+     "text": "device=fan; room=kitchen; level=55",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The fan to 45 percent is a fan that is not a fan.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=fan; room=kitchen; level=55",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=fan; room=kitchen; level=45; level=45; level=45; level=45",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=fan; room=kitchen; level=45",
+     "exact": true
+    },
+    "recipe": {
+     "text": "device=fan; room=kitchen; level=45",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-045",
+   "template": "test-t05",
+   "instruction": "Kindly have the bedroom's blinds at a level of 75.",
+   "expected": "device=blinds; room=bedroom; level=75",
+   "outputs": {
+    "lookup": {
+     "text": "device=blinds; room=bedroom; level=45",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The bedroom is a small room with a large room with a large room with a large room with a large room with a",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=blinds; room=hallway; level=45",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=blinds; room=homes; level=75; level=75; level=75; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=blinds; room=blinds; level=75",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=blinds; room=bedroom; level=75",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-046",
+   "template": "test-t01",
+   "instruction": "I'd like the speaker over in the garage set at 10 percent.",
+   "expected": "device=speaker; room=garage; level=10",
+   "outputs": {
+    "lookup": {
+     "text": "device=speaker; room=garage; level=15",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "I'd like the speaker over in the garage set at 10 percent.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=speaker; room=garage; level=15",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=sound; level=10; level=10; level=10; level=10; level=10;",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=sound; room=hallway; level=10",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=speaker; room=garage; level=10",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-047",
+   "template": "test-t02",
+   "instruction": "Switch the garage blinds over to 50%, thanks.",
+   "expected": "device=blinds; room=garage; level=50",
+   "outputs": {
+    "lookup": {
+     "text": "device=blinds; room=garage; level=25",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The garage blinds are not blinds.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=blinds; room=garage; level=25",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=blinds; room=hallway; level=50; level=50; level=50; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=blinds; room=hallway; level=50",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=blinds; room=garage; level=50",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-048",
+   "template": "test-t03",
+   "instruction": "Let the fan run at 90 percent in the office.",
+   "expected": "device=fan; room=office; level=90",
+   "outputs": {
+    "lookup": {
+     "text": "device=fan; room=kitchen; level=90",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The fan runs at 90 percent in the office.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=heater; room=lounge; level=90",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=fan; room=office; level=90; level=90; level=90; level=90;",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=fan; room=office; level=90",
+     "exact": true
+    },
+    "recipe": {
+     "text": "device=fan; room=office; level=90",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-049",
+   "template": "test-t04",
+   "instruction": "Now in the living room: fan to 50 percent.",
+   "expected": "device=fan; room=lounge; level=50",
+   "outputs": {
+    "lookup": {
+     "text": "device=fan; room=lounge; level=95",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The fan to 50 percent is a fan to 50 percent.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=fan; room=lounge; level=5",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=fan; room=living room; level=50; level=50; level=50; level=50",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=fan; room=living room; level=50",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=fan; room=lounge; level=50",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-050",
+   "template": "test-t05",
+   "instruction": "Kindly have the lounge's heater at a level of 55.",
+   "expected": "device=heater; room=lounge; level=55",
+   "outputs": {
+    "lookup": {
+     "text": "device=light; room=lounge; level=25",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The room is a little more than a few feet from the ceiling.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=heater; room=hallway; level=25",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=heater; room=heater; level=55; level=55; level=55; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=heater; room=heater; level=55",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=heater; room=lounge; level=55",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-051",
+   "template": "test-t01",
+   "instruction": "I'd like the light over in the corridor set at 25 percent.",
+   "expected": "device=light; room=hallway; level=25",
+   "outputs": {
+    "lookup": {
+     "text": "device=light; room=lounge; level=25",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "I'd like the light over in the corridor set at 25 percent.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=light; room=hallway; level=25",
+     "exact": true
+    },
+    "baseline_recipe": {
+     "text": "device=light; room=hallway; level=25; level=25; level=25; level=25",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=light; level=25",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=light; room=hallway; level=25",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-052",
+   "template": "test-t02",
+   "instruction": "Switch the kitchen heater over to 85%, thanks.",
+   "expected": "device=heater; room=kitchen; level=85",
+   "outputs": {
+    "lookup": {
+     "text": "device=heater; room=kitchen; level=45",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The heat is very low, but the heat is very high.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=heater; room=kitchen; level=45",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=heater; room=heater; level=85; level=85; level=85; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=heater; room=heater; level=85",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=heater; room=kitchen; level=85",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-053",
+   "template": "test-t03",
+   "instruction": "Let the lamp run at 80 percent in the garage.",
+   "expected": "device=light; room=garage; level=80",
+   "outputs": {
+    "lookup": {
+     "text": "device=light; room=garage; level=5",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The lamp is a small, light-weight, light-weight, light-weight, light-weight, light-",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=light; room=garage; level=5",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=light; room=garage; level=80; level=80; level=80; level=80",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=light; room=garage; level=80",
+     "exact": true
+    },
+    "recipe": {
+     "text": "device=light; room=garage; level=80",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-054",
+   "template": "test-t04",
+   "instruction": "Now in the hallway: speaker to 85 percent.",
+   "expected": "device=speaker; room=hallway; level=85",
+   "outputs": {
+    "lookup": {
+     "text": "device=heater; room=hallway; level=85",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The speaker is a student of the University of California, Berkeley. He is a member of the Board of Trustees of",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=speaker; room=hallway; level=85",
+     "exact": true
+    },
+    "baseline_recipe": {
+     "text": "device=device; level=85; level=85; level=85; level=85; level=85;",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=hallway; room=hallway; level=85",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=speaker; room=hallway; level=85",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-055",
+   "template": "test-t05",
+   "instruction": "Kindly have the lounge's heater at a level of 90.",
+   "expected": "device=heater; room=lounge; level=90",
+   "outputs": {
+    "lookup": {
+     "text": "device=heater; room=kitchen; level=90",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The room is full of people who are not in the room.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=heater; room=hallway; level=90",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=heater; room=heater; level=90; level=90; level=90; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=heater; room=heater; level=90",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=heater; room=lounge; level=90",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-056",
+   "template": "test-t01",
+   "instruction": "I'd like the heater over in the bed room set at 75 percent.",
+   "expected": "device=heater; room=bedroom; level=75",
+   "outputs": {
+    "lookup": {
+     "text": "device=fan; room=bedroom; level=75",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "I'd like the heater over in the bed room set at 75 percent.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=heater; room=bedroom; level=80",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=heater; room=heater; room=heater; room=heater; room=heater",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=heater; room=heater; room=heater",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=heater; room=bedroom; level=75",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-057",
+   "template": "test-t02",
+   "instruction": "Switch the garage ventilator over to 50%, thanks.",
+   "expected": "device=fan; room=garage; level=50",
+   "outputs": {
+    "lookup": {
+     "text": "device=speaker; room=garage; level=50",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The garage ventilator is a small, small, and very small, small, and very small, and very small",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=speaker; room=garage; level=50",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=garage; room=garage; level=50; level=50; level=50; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=garage; room=garage; level=50",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=fan; room=garage; level=50",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-058",
+   "template": "test-t03",
+   "instruction": "Let the ventilator run at 70 percent in the bedroom.",
+   "expected": "device=fan; room=bedroom; level=70",
+   "outputs": {
+    "lookup": {
+     "text": "device=fan; room=bedroom; level=60",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The ventilator is not designed to be used for the purpose of ventilator use.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=fan; room=lounge; level=70",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=ventilator; room=ventilator; level=70; level=70; level=70;",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=ventilator; room=ventilator; level=70",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=fan; room=bedroom; level=70",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-059",
+   "template": "test-t04",
+   "instruction": "Now in the garage: heater to 80 percent.",
+   "expected": "device=heater; room=garage; level=80",
+   "outputs": {
+    "lookup": {
+     "text": "device=heater; room=garage; level=50",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The heater is not working.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=heater; room=garage; level=50",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=heater; room=heater; level=80; level=80; level=80; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=heater; room=heater; level=80",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=heater; room=garage; level=80",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-060",
+   "template": "test-t05",
+   "instruction": "Kindly have the kitchen's heater at a level of 80.",
+   "expected": "device=heater; room=kitchen; level=80",
+   "outputs": {
+    "lookup": {
+     "text": "device=heater; room=kitchen; level=45",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The kitchen is a small, small, and very small kitchen.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=heater; room=kitchen; level=80",
+     "exact": true
+    },
+    "baseline_recipe": {
+     "text": "device=heater; room=heater; level=80; level=80; level=80; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=heater; room=heater; level=80",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=heater; room=kitchen; level=80",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-061",
+   "template": "test-t01",
+   "instruction": "I'd like the heater over in the kitchen set at 55 percent.",
+   "expected": "device=heater; room=kitchen; level=55",
+   "outputs": {
+    "lookup": {
+     "text": "device=fan; room=kitchen; level=55",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "I'd like the heater over in the kitchen set at 55 percent.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=heater; room=kitchen; level=55",
+     "exact": true
+    },
+    "baseline_recipe": {
+     "text": "device=heater; room=heater; level=55; level=55; level=55; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=heater; room=heater; level=55",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=heater; room=kitchen; level=55",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-062",
+   "template": "test-t02",
+   "instruction": "Switch the kitchen stereo over to 45%, thanks.",
+   "expected": "device=speaker; room=kitchen; level=45",
+   "outputs": {
+    "lookup": {
+     "text": "device=speaker; room=kitchen; level=20",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The audio is not supported on the audio.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=speaker; room=kitchen; level=20",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=heater; room=heater; level=45; level=45; level=45; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=room; room=house; level=45",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=speaker; room=kitchen; level=45",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-063",
+   "template": "test-t03",
+   "instruction": "Let the speaker run at 60 percent in the hallway.",
+   "expected": "device=speaker; room=hallway; level=60",
+   "outputs": {
+    "lookup": {
+     "text": "device=speaker; room=bedroom; level=60",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The speaker is not allowed to speak at the end of the hallway.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=speaker; room=lounge; level=60",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=speaker; level=60; level=60; level=60; level=60; level=60",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=speaker; level=60",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=speaker; room=hallway; level=60",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-064",
+   "template": "test-t04",
+   "instruction": "Now in the garage: ventilator to 95 percent.",
+   "expected": "device=fan; room=garage; level=95",
+   "outputs": {
+    "lookup": {
+     "text": "device=fan; room=garage; level=90",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The ventilator is a small, small, and very small, ventilator that is designed to be used for",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=speaker; room=garage; level=95",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=ventilator; room=garage; level=95; level=95; level=95; level",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=ventilator; room=garage; level=95",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=fan; room=garage; level=95",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-065",
+   "template": "test-t05",
+   "instruction": "Kindly have the bed room's shades at a level of 50.",
+   "expected": "device=blinds; room=bedroom; level=50",
+   "outputs": {
+    "lookup": {
+     "text": "device=speaker; room=bedroom; level=50",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The bed room is a small room with a large room with a large room with a large room with a large room with",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=blinds; room=lounge; level=50",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=sleep; room=kitchen; level=50; level=50; level=50; level=50",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=sleep; room=kitchen; level=50",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=blinds; room=bedroom; level=50",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-066",
+   "template": "test-t01",
+   "instruction": "I'd like the fan over in the garage set at 70 percent.",
+   "expected": "device=fan; room=garage; level=70",
+   "outputs": {
+    "lookup": {
+     "text": "device=fan; room=garage; level=80",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "I'd like to thank the fans for their support.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=fan; room=garage; level=80",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=fan; room=garage; level=70; level=70; level=70; level=70",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=fan; room=garage; level=70",
+     "exact": true
+    },
+    "recipe": {
+     "text": "device=fan; room=garage; level=70",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-067",
+   "template": "test-t02",
+   "instruction": "Switch the kitchen lamp over to 60%, thanks.",
+   "expected": "device=light; room=kitchen; level=60",
+   "outputs": {
+    "lookup": {
+     "text": "device=heater; room=kitchen; level=60",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The lamp is a simple, simple, and easy to use lamp. It is easy to use, easy to use,",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=light; room=kitchen; level=60",
+     "exact": true
+    },
+    "baseline_recipe": {
+     "text": "device=heating; room=heating; level=60; level=60; level=60; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=light; room=heater; level=60",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=light; room=kitchen; level=60",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-068",
+   "template": "test-t03",
+   "instruction": "Let the stereo run at 90 percent in the hallway.",
+   "expected": "device=speaker; room=hallway; level=90",
+   "outputs": {
+    "lookup": {
+     "text": "device=speaker; room=garage; level=90",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The stereo is not working.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=heater; room=hallway; level=5",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=sound; level=90; level=90; level=90; level=90; level=90;",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=room; level=90",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=speaker; room=hallway; level=90",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-069",
+   "template": "test-t04",
+   "instruction": "Now in the hallway: shades to 55 percent.",
+   "expected": "device=blinds; room=hallway; level=55",
+   "outputs": {
+    "lookup": {
+     "text": "device=heater; room=hallway; level=55",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The color of the shade is different from the color of the shade.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=heater; room=hallway; level=55",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=hallway; level=55; level=55; level=55; level=55; level=55",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=hallway; level=55",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=blinds; room=hallway; level=55",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-070",
+   "template": "test-t05",
+   "instruction": "Kindly have the garage's light at a level of 90.",
+   "expected": "device=light; room=garage; level=90",
+   "outputs": {
+    "lookup": {
+     "text": "device=blinds; room=garage; level=90",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The garage is a small, small, and very small garage.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=light; room=garage; level=90",
+     "exact": true
+    },
+    "baseline_recipe": {
+     "text": "device=light; level=90; level=90; level=90; level=90; level=90;",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=light; level=90",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=light; room=garage; level=90",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-071",
+   "template": "test-t01",
+   "instruction": "I'd like the light over in the bedroom set at 65 percent.",
+   "expected": "device=light; room=bedroom; level=65",
+   "outputs": {
+    "lookup": {
+     "text": "device=light; room=garage; level=65",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "I'd like the light over in the bedroom set at 65 percent.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=light; room=garage; level=65",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=light; room=room; level=65; level=65; level=65; level=65;",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=light; room=room; level=65",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=light; room=bedroom; level=65",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-072",
+   "template": "test-t02",
+   "instruction": "Switch the corridor fan over to 45%, thanks.",
+   "expected": "device=fan; room=hallway; level=45",
+   "outputs": {
+    "lookup": {
+     "text": "device=fan; room=office; level=45",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The following instructions are provided for the following instructions:",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=speaker; room=hallway; level=45",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=device; room=homed; level=45; level=45; level=45; level=45",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=bridge; level=45",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=fan; room=hallway; level=45",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-073",
+   "template": "test-t03",
+   "instruction": "Let the speaker run at 75 percent in the garage.",
+   "expected": "device=speaker; room=garage; level=75",
+   "outputs": {
+    "lookup": {
+     "text": "device=heater; room=garage; level=75",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The speaker is not a speaker.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=speaker; room=garage; level=75",
+     "exact": true
+    },
+    "baseline_recipe": {
+     "text": "device=sound; level=75; level=75; level=75; level=75; level=75;",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=sound; room=garage; level=75",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=speaker; room=garage; level=75",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-074",
+   "template": "test-t04",
+   "instruction": "Now in the garage: stereo to 70 percent.",
+   "expected": "device=speaker; room=garage; level=70",
+   "outputs": {
+    "lookup": {
+     "text": "device=speaker; room=bedroom; level=70",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The audio is not available.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=speaker; room=garage; level=70",
+     "exact": true
+    },
+    "baseline_recipe": {
+     "text": "device=sound; room=garage; level=70; level=70; level=70; level=70",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=room; room=room; level=70",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=speaker; room=garage; level=70",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-075",
+   "template": "test-t05",
+   "instruction": "Kindly have the office's light at a level of 15.",
+   "expected": "device=light; room=office; level=15",
+   "outputs": {
+    "lookup": {
+     "text": "device=light; room=garage; level=15",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The office is located at the corner of the street from the intersection of the street from the intersection of the street from the",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=light; room=garage; level=15",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=light; room=office; level=15; level=15; level=15; level=15;",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=light; level=15",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=light; room=office; level=15",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-076",
+   "template": "test-t01",
+   "instruction": "I'd like the blinds over in the office set at 65 percent.",
+   "expected": "device=blinds; room=office; level=65",
+   "outputs": {
+    "lookup": {
+     "text": "device=blinds; room=office; level=60",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "I'd like to thank the staff at the office for their time and effort.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=heater; room=hallway; level=65",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=blinds; room=office; level=65; level=65; level=65; level=65",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=blinds; room=office; level=65",
+     "exact": true
+    },
+    "recipe": {
+     "text": "device=blinds; room=office; level=65",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-077",
+   "template": "test-t02",
+   "instruction": "Switch the garage ventilator over to 25%, thanks.",
+   "expected": "device=fan; room=garage; level=25",
+   "outputs": {
+    "lookup": {
+     "text": "device=blinds; room=garage; level=25",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The garage ventilator is a small, small, and very small, small, and very small, and very small",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=fan; room=garage; level=25",
+     "exact": true
+    },
+    "baseline_recipe": {
+     "text": "device=garage; room=garage; level=25; level=25; level=25; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=garage; room=garage; level=25",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=fan; room=garage; level=25",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-078",
+   "template": "test-t03",
+   "instruction": "Let the speaker run at 5 percent in the garage.",
+   "expected": "device=speaker; room=garage; level=5",
+   "outputs": {
+    "lookup": {
+     "text": "device=light; room=garage; level=5",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The speaker is not a speaker.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=speaker; room=garage; level=5",
+     "exact": true
+    },
+    "baseline_recipe": {
+     "text": "device=sound; level=5; level=5; level=5; level=5; level=5;",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=sound; room=garage; level=5",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=speaker; room=garage; level=5",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-079",
+   "template": "test-t04",
+   "instruction": "Now in the garage: lamp to 55 percent.",
+   "expected": "device=light; room=garage; level=55",
+   "outputs": {
+    "lookup": {
+     "text": "device=light; room=garage; level=45",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The lamp is a light bulb that can be used to illuminate the room. The lamp is a light bulb that can be",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=light; room=garage; level=45",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=light; room=hallway; level=55; level=55; level=55; level=55",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=light; room=garage; level=55",
+     "exact": true
+    },
+    "recipe": {
+     "text": "device=light; room=garage; level=55",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-080",
+   "template": "test-t05",
+   "instruction": "Kindly have the kitchen's radiator at a level of 35.",
+   "expected": "device=heater; room=kitchen; level=35",
+   "outputs": {
+    "lookup": {
+     "text": "device=heater; room=kitchen; level=95",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The kitchen is a small, small, and very small kitchen with a large kitchen.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=heater; room=kitchen; level=95",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=heater; room=hort; level=35; level=35; level=35; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=heater; room=homes; level=35",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=heater; room=kitchen; level=35",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-081",
+   "template": "test-t01",
+   "instruction": "I'd like the radiator over in the lounge set at 30 percent.",
+   "expected": "device=heater; room=lounge; level=30",
+   "outputs": {
+    "lookup": {
+     "text": "device=heater; room=lounge; level=5",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "I'd like the radiator over in the lounge set at 30 percent.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=heater; room=lounge; level=5",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=heater; room=room; level=30; level=30; level=30; level=30",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=fan; room=room; level=30",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=heater; room=lounge; level=30",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-082",
+   "template": "test-t02",
+   "instruction": "Switch the garage radiator over to 25%, thanks.",
+   "expected": "device=heater; room=garage; level=25",
+   "outputs": {
+    "lookup": {
+     "text": "device=heater; room=garage; level=40",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The garage radiator is a simple, simple, and simple way to install a new radiator. The main purpose of this tutorial",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=heater; room=garage; level=40",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=garage; room=garage; level=25; level=25; level=25; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=garage; room=garage; level=25",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=heater; room=garage; level=25",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-083",
+   "template": "test-t03",
+   "instruction": "Let the blinds run at 10 percent in the garage.",
+   "expected": "device=blinds; room=garage; level=10",
+   "outputs": {
+    "lookup": {
+     "text": "device=fan; room=garage; level=10",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The blinds run at 10 percent in the garage.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=heater; room=garage; level=10",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=blinds; room=hallway; level=10; level=10; level=10; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=blinds; room=hallway; level=10",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=blinds; room=garage; level=10",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-084",
+   "template": "test-t04",
+   "instruction": "Now in the living room: ventilator to 65 percent.",
+   "expected": "device=fan; room=lounge; level=65",
+   "outputs": {
+    "lookup": {
+     "text": "device=fan; room=bedroom; level=65",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The ventilator is a small, small, and very small, ventilator that is designed to be used for",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=fan; room=lounge; level=65",
+     "exact": true
+    },
+    "baseline_recipe": {
+     "text": "device=ventilator; room=living room; level=65; level=65; level=65; level",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=ventilator; room=living room; level=65",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=fan; room=lounge; level=65",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-085",
+   "template": "test-t05",
+   "instruction": "Kindly have the kitchen's radiator at a level of 5.",
+   "expected": "device=heater; room=kitchen; level=5",
+   "outputs": {
+    "lookup": {
+     "text": "device=heater; room=lounge; level=5",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The kitchen is a small, small, and very small kitchen.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=heater; room=kitchen; level=5",
+     "exact": true
+    },
+    "baseline_recipe": {
+     "text": "device=heater; room=hort; level=5; level=5; level=5; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=heater; room=heater; level=5",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=heater; room=kitchen; level=5",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-086",
+   "template": "test-t01",
+   "instruction": "I'd like the heater over in the lounge set at 45 percent.",
+   "expected": "device=heater; room=lounge; level=45",
+   "outputs": {
+    "lookup": {
+     "text": "device=heater; room=kitchen; level=45",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "I'd like the heater over in the lounge set at 45 percent.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=heater; room=kitchen; level=45",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=heater; room=room; level=45; level=45; level=45; level=45",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=heater; room=room; level=45",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=heater; room=lounge; level=45",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-087",
+   "template": "test-t02",
+   "instruction": "Switch the kitchen ventilator over to 40%, thanks.",
+   "expected": "device=fan; room=kitchen; level=40",
+   "outputs": {
+    "lookup": {
+     "text": "device=fan; room=kitchen; level=10",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The ventilator is a small, small, and very small, small, and very small, and very small,",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=light; room=kitchen; level=10",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=tiv; room=tiv; level=40; level=40; room=tiv; level",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=ventilator; room=trivial; level=40",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=fan; room=kitchen; level=40",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-088",
+   "template": "test-t03",
+   "instruction": "Let the lamp run at 15 percent in the kitchen.",
+   "expected": "device=light; room=kitchen; level=15",
+   "outputs": {
+    "lookup": {
+     "text": "device=light; room=kitchen; level=20",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The lamp is a small, light-weight, light-weight, light-weight lamp. The lamp is a small",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=light; room=kitchen; level=20",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=light; room=heater; level=15; level=15; level=15; level=15",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=light; room=heater; level=15",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=light; room=kitchen; level=15",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-089",
+   "template": "test-t04",
+   "instruction": "Now in the garage: blinds to 40 percent.",
+   "expected": "device=blinds; room=garage; level=40",
+   "outputs": {
+    "lookup": {
+     "text": "device=heater; room=garage; level=40",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The blinds are not blinds.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=blinds; room=garage; level=40",
+     "exact": true
+    },
+    "baseline_recipe": {
+     "text": "device=blinds; room=hallway; level=40; level=40; level=40; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=blinds; room=hallway; level=40",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=blinds; room=garage; level=40",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-090",
+   "template": "test-t05",
+   "instruction": "Kindly have the study's lamp at a level of 35.",
+   "expected": "device=light; room=office; level=35",
+   "outputs": {
+    "lookup": {
+     "text": "device=light; room=hallway; level=35",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The study was conducted in collaboration with the University of California, Berkeley.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=light; room=office; level=35",
+     "exact": true
+    },
+    "baseline_recipe": {
+     "text": "device=light; room=hallway; level=35; level=35; level=35; level=35",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=light; room=light; level=35",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=light; room=office; level=35",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-091",
+   "template": "test-t01",
+   "instruction": "I'd like the ventilator over in the garage set at 55 percent.",
+   "expected": "device=fan; room=garage; level=55",
+   "outputs": {
+    "lookup": {
+     "text": "device=fan; room=garage; level=30",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "I'd like the ventilator over in the garage set at 55 percent.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=fan; room=garage; level=30",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=ventilator; room=garage; level=55; level=55; level=55; level",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=ventilator; room=garage; level=55",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=fan; room=garage; level=55",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-092",
+   "template": "test-t02",
+   "instruction": "Switch the lounge heater over to 40%, thanks.",
+   "expected": "device=heater; room=lounge; level=40",
+   "outputs": {
+    "lookup": {
+     "text": "device=speaker; room=lounge; level=40",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The switch is a simple one-way switch, but it is a very simple one-way switch. The switch is",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=heater; room=lounge; level=40",
+     "exact": true
+    },
+    "baseline_recipe": {
+     "text": "device=heater; room=heater; level=40; room=heater; level=40; level",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=room; room=room; level=40",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=heater; room=lounge; level=40",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-093",
+   "template": "test-t03",
+   "instruction": "Let the radiator run at 45 percent in the bedroom.",
+   "expected": "device=heater; room=bedroom; level=45",
+   "outputs": {
+    "lookup": {
+     "text": "device=heater; room=garage; level=45",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The radiator is a very thin, thin, thin, thin, thin, thin, thin, thin, thin, thin",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=heater; room=kitchen; level=70",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=heater; room=heater; level=45; room=heater; level=45; room",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=heater; room=heater; level=45",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=heater; room=bedroom; level=45",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-094",
+   "template": "test-t04",
+   "instruction": "Now in the garage: lamp to 25 percent.",
+   "expected": "device=light; room=garage; level=25",
+   "outputs": {
+    "lookup": {
+     "text": "device=light; room=garage; level=45",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The lamp is a light source that is used to illuminate the lamp. The lamp is a light source that is used to",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=light; room=garage; level=45",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=light; room=garage; level=25; level=25; level=25; level=25",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=light; room=garage; level=25",
+     "exact": true
+    },
+    "recipe": {
+     "text": "device=light; room=garage; level=25",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-095",
+   "template": "test-t05",
+   "instruction": "Kindly have the lounge's light at a level of 50.",
+   "expected": "device=light; room=lounge; level=50",
+   "outputs": {
+    "lookup": {
+     "text": "device=light; room=lounge; level=25",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The lounge is a small room with a large room with a large room with a large room with a large room with a",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=light; room=lounge; level=50",
+     "exact": true
+    },
+    "baseline_recipe": {
+     "text": "device=light; room=lounge; level=50; level=50; level=50; level=50",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=light; room=lounge; level=50",
+     "exact": true
+    },
+    "recipe": {
+     "text": "device=light; room=lounge; level=50",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-096",
+   "template": "test-t01",
+   "instruction": "I'd like the speaker over in the bedroom set at 85 percent.",
+   "expected": "device=speaker; room=bedroom; level=85",
+   "outputs": {
+    "lookup": {
+     "text": "device=speaker; room=bedroom; level=15",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "I'd like the speaker over in the bedroom set at 85 percent.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=speaker; room=lounge; level=15",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=sound; room=room; level=85; level=85; level=85; level=85;",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=speaker; room=room; level=85",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=speaker; room=bedroom; level=85",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-097",
+   "template": "test-t02",
+   "instruction": "Switch the lounge stereo over to 80%, thanks.",
+   "expected": "device=speaker; room=lounge; level=80",
+   "outputs": {
+    "lookup": {
+     "text": "device=speaker; room=lounge; level=25",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The sound is very good.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=speaker; room=lounge; level=25",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=room; room=lounge; level=80; level=80; level=80; level=80",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=room; room=room; level=80",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=speaker; room=lounge; level=80",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-098",
+   "template": "test-t03",
+   "instruction": "Let the radiator run at 85 percent in the study.",
+   "expected": "device=heater; room=office; level=85",
+   "outputs": {
+    "lookup": {
+     "text": "device=heater; room=office; level=30",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The radiator is a very efficient radiator.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=heater; room=hallway; level=85",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=fan; room=hort; room=hort; level=85; level=85; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=fan; room=homed; room=homed",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=heater; room=office; level=85",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-099",
+   "template": "test-t04",
+   "instruction": "Now in the bed room: blinds to 40 percent.",
+   "expected": "device=blinds; room=bedroom; level=40",
+   "outputs": {
+    "lookup": {
+     "text": "device=blinds; room=bedroom; level=85",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The bed is not a bed.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=light; room=bedroom; level=85",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=blinds; room=room; room=room; room=room; room=room; room=room",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=blinds; room=room; room=room",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=blinds; room=bedroom; level=40",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-100",
+   "template": "test-t05",
+   "instruction": "Kindly have the bedroom's blinds at a level of 30.",
+   "expected": "device=blinds; room=bedroom; level=30",
+   "outputs": {
+    "lookup": {
+     "text": "device=blinds; room=lounge; level=30",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The bedroom is a small room with a large room with a large room with a large room with a large room with a",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=blinds; room=lounge; level=30",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=blinds; room=homes; level=30; level=30; level=30; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=blinds; room=blinds; level=30",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=blinds; room=bedroom; level=30",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-101",
+   "template": "test-t01",
+   "instruction": "I'd like the stereo over in the living room set at 20 percent.",
+   "expected": "device=speaker; room=lounge; level=20",
+   "outputs": {
+    "lookup": {
+     "text": "device=speaker; room=lounge; level=45",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "I'd like the stereo over in the living room set at 20 percent.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=speaker; room=lounge; level=20",
+     "exact": true
+    },
+    "baseline_recipe": {
+     "text": "device=device; room=living room; level=20; level=20; level=20; level=20",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=sound; room=livingroom; level=20",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=speaker; room=lounge; level=20",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-102",
+   "template": "test-t02",
+   "instruction": "Switch the hallway heater over to 65%, thanks.",
+   "expected": "device=heater; room=hallway; level=65",
+   "outputs": {
+    "lookup": {
+     "text": "device=blinds; room=hallway; level=65",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The heater is not working.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=speaker; room=hallway; level=65",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=hallway; room=hallway; level=65; level=65; level=65; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=hallway; room=hallway; level=65",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=heater; room=hallway; level=65",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-103",
+   "template": "test-t03",
+   "instruction": "Let the blinds run at 80 percent in the lounge.",
+   "expected": "device=blinds; room=lounge; level=80",
+   "outputs": {
+    "lookup": {
+     "text": "device=blinds; room=kitchen; level=80",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The blinds are not allowed to run at 80 percent.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=blinds; room=kitchen; level=40",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=blinds; room=lounge; level=80; level=80; level=80; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=blinds; room=room; level=80",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=blinds; room=lounge; level=80",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-104",
+   "template": "test-t04",
+   "instruction": "Now in the bedroom: speaker to 25 percent.",
+   "expected": "device=speaker; room=bedroom; level=25",
+   "outputs": {
+    "lookup": {
+     "text": "device=speaker; room=kitchen; level=25",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The speaker is a speaker.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=speaker; room=kitchen; level=25",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=device; room=room; level=25; level=25; level=25; level=25;",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=device; room=room; room=room",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=speaker; room=bedroom; level=25",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-105",
+   "template": "test-t05",
+   "instruction": "Kindly have the hallway's stereo at a level of 75.",
+   "expected": "device=speaker; room=hallway; level=75",
+   "outputs": {
+    "lookup": {
+     "text": "device=speaker; room=hallway; level=70",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The hallway is a little more than a half-mile away from the main entrance to the main entrance.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=speaker; room=hallway; level=70",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=hallway; level=75; level=75; level=75; level=75; level=75",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=hallway; level=75",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=speaker; room=hallway; level=75",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-106",
+   "template": "test-t01",
+   "instruction": "I'd like the radiator over in the lounge set at 85 percent.",
+   "expected": "device=heater; room=lounge; level=85",
+   "outputs": {
+    "lookup": {
+     "text": "device=heater; room=hallway; level=85",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "I'd like the radiator over in the lounge set at 85 percent.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=heater; room=lounge; level=5",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=fan; room=room; level=85; level=85; level=85; level=85;",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=fan; room=room; level=85",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=heater; room=lounge; level=85",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-107",
+   "template": "test-t02",
+   "instruction": "Switch the lounge ventilator over to 35%, thanks.",
+   "expected": "device=fan; room=lounge; level=35",
+   "outputs": {
+    "lookup": {
+     "text": "device=fan; room=lounge; level=30",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The ventilator is a small, small, and very small ventilator that is designed to be used for the",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=fan; room=lounge; level=30",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=hallway; room=hallway; level=35% level=35% level=35% level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=hallway; room=hallway; level=35",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=fan; room=lounge; level=35",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-108",
+   "template": "test-t03",
+   "instruction": "Let the light run at 70 percent in the bedroom.",
+   "expected": "device=light; room=bedroom; level=70",
+   "outputs": {
+    "lookup": {
+     "text": "device=light; room=bedroom; level=90",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The light is not going to be able to reach the ceiling.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=light; room=bedroom; level=90",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=light; room=room; level=70; level=70; level=70; level=70;",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=light; room=room; level=70",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=light; room=bedroom; level=70",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-109",
+   "template": "test-t04",
+   "instruction": "Now in the bed room: speaker to 75 percent.",
+   "expected": "device=speaker; room=bedroom; level=75",
+   "outputs": {
+    "lookup": {
+     "text": "device=fan; room=bedroom; level=75",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The speaker is a speaker.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=speaker; room=bedroom; level=10",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=device; room=room; room=room; room=room; room=room; room=room;",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=device; room=room; room=room",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=speaker; room=bedroom; level=75",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-110",
+   "template": "test-t05",
+   "instruction": "Kindly have the living room's fan at a level of 25.",
+   "expected": "device=fan; room=lounge; level=25",
+   "outputs": {
+    "lookup": {
+     "text": "device=fan; room=lounge; level=45",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The video is available on YouTube.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=fan; room=lounge; level=45",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=fan; room=living room; level=25; level=25; level=25; level=25",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=fan; room=living room; level=25",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=fan; room=lounge; level=25",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-111",
+   "template": "test-t01",
+   "instruction": "I'd like the speaker over in the corridor set at 5 percent.",
+   "expected": "device=speaker; room=hallway; level=5",
+   "outputs": {
+    "lookup": {
+     "text": "device=speaker; room=hallway; level=55",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "I'd like the speaker over in the corridor set at 5 percent.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=speaker; room=hallway; level=55",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=device; level=5; level=5; level=5; level=5; level=5;",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=speaker; room=hallway; level=5",
+     "exact": true
+    },
+    "recipe": {
+     "text": "device=speaker; room=hallway; level=5",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-112",
+   "template": "test-t02",
+   "instruction": "Switch the kitchen heater over to 70%, thanks.",
+   "expected": "device=heater; room=kitchen; level=70",
+   "outputs": {
+    "lookup": {
+     "text": "device=heater; room=kitchen; level=45",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The heat is very low, but the heat is very high.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=heater; room=kitchen; level=45",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=heater; room=heater; level=70%heater; level=70%heater;",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=heater; room=heater; level=70",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=heater; room=kitchen; level=70",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-113",
+   "template": "test-t03",
+   "instruction": "Let the ventilator run at 15 percent in the kitchen.",
+   "expected": "device=fan; room=kitchen; level=15",
+   "outputs": {
+    "lookup": {
+     "text": "device=fan; room=kitchen; level=50",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The ventilator is not a ventilator. It is a ventilator. It is a ventilator",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=speaker; room=kitchen; level=50",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=ventilator; room=ventilator; level=15; level=15; level=15;",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=ventilator; room=ventilator; level=15",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=fan; room=kitchen; level=15",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-114",
+   "template": "test-t04",
+   "instruction": "Now in the bedroom: shades to 80 percent.",
+   "expected": "device=blinds; room=bedroom; level=80",
+   "outputs": {
+    "lookup": {
+     "text": "device=blinds; room=bedroom; level=55",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The first thing you need to do is to get the color of the shades.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=blinds; room=hallway; level=55",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=device; room=bedroom; level=80; level=80; level=80; level=80;",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=room; room=room; level=80",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=blinds; room=bedroom; level=80",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-115",
+   "template": "test-t05",
+   "instruction": "Kindly have the bedroom's speaker at a level of 65.",
+   "expected": "device=speaker; room=bedroom; level=65",
+   "outputs": {
+    "lookup": {
+     "text": "device=speaker; room=bedroom; level=15",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The speaker is a speaker with a speaker with a speaker with a speaker with a speaker with a speaker with a speaker with",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=speaker; room=lounge; level=55",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=device; level=65; level=65; level=65; level=65; level=65;",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=room; room=room; level=65",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=speaker; room=bedroom; level=65",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-116",
+   "template": "test-t01",
+   "instruction": "I'd like the speaker over in the living room set at 95 percent.",
+   "expected": "device=speaker; room=lounge; level=95",
+   "outputs": {
+    "lookup": {
+     "text": "device=fan; room=lounge; level=95",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "I'd like the speaker over in the living room set at 95 percent.",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=speaker; room=lounge; level=75",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=speaker; room=livingroom; level=95; level=95; level=95; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=speaker; room=livingroom; level=95",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=speaker; room=lounge; level=95",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-117",
+   "template": "test-t02",
+   "instruction": "Switch the garage lamp over to 10%, thanks.",
+   "expected": "device=light; room=garage; level=10",
+   "outputs": {
+    "lookup": {
+     "text": "device=light; room=garage; level=50",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The garage lamp is a small, light-weight, light-weight, light-weight, light-weight, light",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=light; room=garage; level=50",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=hallway; room=hallway; level=10; level=10; level=10; level=",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=light; room=hallway; level=10",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=light; room=garage; level=10",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-118",
+   "template": "test-t03",
+   "instruction": "Let the radiator run at 40 percent in the kitchen.",
+   "expected": "device=heater; room=kitchen; level=40",
+   "outputs": {
+    "lookup": {
+     "text": "device=blinds; room=kitchen; level=40",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The radiator is a very simple and simple radiator. It is a simple radiator that is easy to use and easy to use",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=heater; room=kitchen; level=40",
+     "exact": true
+    },
+    "baseline_recipe": {
+     "text": "device=heater; room=heater; level=40; room=heater; level=40; level",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=heater; room=heater; level=40",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=heater; room=kitchen; level=40",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-119",
+   "template": "test-t04",
+   "instruction": "Now in the living room: lamp to 85 percent.",
+   "expected": "device=light; room=lounge; level=85",
+   "outputs": {
+    "lookup": {
+     "text": "device=light; room=lounge; level=95",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The lamp is a light source for the lamp to be used in the living room. The lamp is a light source for",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=speaker; room=lounge; level=95",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=light; room=living room; level=85; level=85; level=85; level=85",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=light; room=living room; level=85",
+     "exact": false
+    },
+    "recipe": {
+     "text": "device=light; room=lounge; level=85",
+     "exact": true
+    }
+   }
+  },
+  {
+   "id": "test-120",
+   "template": "test-t05",
+   "instruction": "Kindly have the office's light at a level of 80.",
+   "expected": "device=light; room=office; level=80",
+   "outputs": {
+    "lookup": {
+     "text": "device=light; room=lounge; level=80",
+     "exact": false
+    },
+    "zero_shot": {
+     "text": "The office is located at the corner of the street from the intersection of the street from the intersection of the street from the",
+     "exact": false
+    },
+    "few_shot": {
+     "text": "device=light; room=lounge; level=80",
+     "exact": false
+    },
+    "baseline_recipe": {
+     "text": "device=light; room=office; level=80; level=80; level=80; level=80;",
+     "exact": false
+    },
+    "baseline_eos": {
+     "text": "device=light; room=office; level=80",
+     "exact": true
+    },
+    "recipe": {
+     "text": "device=light; room=office; level=80",
+     "exact": true
+    }
+   }
+  }
+ ],
+ "seed_runs": [
+  {
+   "seed": 17,
+   "exact_match": {
+    "baseline_recipe": 0.0,
+    "baseline_eos": 0.1167,
+    "recipe": 1.0
+   },
+   "field_accuracy": {
+    "baseline_recipe": 0.5722,
+    "baseline_eos": 0.55,
+    "recipe": 1.0
+   }
+  },
+  {
+   "seed": 18,
+   "exact_match": {
+    "baseline_recipe": 0.0,
+    "baseline_eos": 0.0833,
+    "recipe": 1.0
+   },
+   "field_accuracy": {
+    "baseline_recipe": 0.5583,
+    "baseline_eos": 0.5139,
+    "recipe": 1.0
+   }
+  },
+  {
+   "seed": 19,
+   "exact_match": {
+    "baseline_recipe": 0.0,
+    "baseline_eos": 0.1167,
+    "recipe": 1.0
+   },
+   "field_accuracy": {
+    "baseline_recipe": 0.5889,
+    "baseline_eos": 0.5444,
+    "recipe": 1.0
+   }
+  }
+ ]
+}

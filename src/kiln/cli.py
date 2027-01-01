@@ -41,6 +41,7 @@ from kiln.summary import build_run_summary
 from kiln.templates import list_templates, render_template
 from kiln.variables import fill_prompt, load_variables, save_variables
 from kiln.tokenize_preview import preview_tokens
+from kiln.task_bench import DEFAULT_ABLATION, DEFAULT_BASELINE, DEFAULT_RECIPE, DEFAULT_RESULTS, run_benchmark
 from kiln.task_data import TASK_DIR, describe_task, write_splits
 from kiln.task_metrics import score_file
 from kiln.train import train_lora
@@ -84,6 +85,16 @@ def build_parser() -> argparse.ArgumentParser:
     score.add_argument("--split", choices=("train", "dev", "test"), default="test")
     score.add_argument("--root", type=Path, default=TASK_DIR)
     score.add_argument("--rows", action="store_true", help="Include the score for every example.")
+
+    bench = sub.add_parser("task-bench", help="Compare baselines and LoRA recipes on the focused task.")
+    bench.add_argument("--baseline", type=Path, default=DEFAULT_BASELINE)
+    bench.add_argument("--ablation", type=Path, default=DEFAULT_ABLATION)
+    bench.add_argument("--recipe", type=Path, default=DEFAULT_RECIPE)
+    bench.add_argument("--split", choices=("dev", "test"), default="test")
+    bench.add_argument("--output", type=Path, default=DEFAULT_RESULTS)
+    bench.add_argument("--train", action="store_true", help="Train every adapter before scoring.")
+    bench.add_argument("--seed", type=int, default=None, help="Override the training seed.")
+    bench.add_argument("--limit", type=int, default=None, help="Score only the first N examples.")
 
     train = sub.add_parser("train", help="LoRA fine-tune the configured causal LM on CPU.")
     train.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
@@ -323,6 +334,25 @@ def main(argv: list[str] | None = None) -> int:
         except (FileNotFoundError, ValueError) as exc:
             print(str(exc), file=sys.stderr)
             return 1
+        json.dump(report, sys.stdout, indent=2)
+        sys.stdout.write("\n")
+        return 0
+    if args.command == "task-bench":
+        try:
+            report = run_benchmark(
+                baseline_path=args.baseline,
+                recipe_path=args.recipe,
+                ablation_path=args.ablation,
+                split=args.split,
+                output=args.output,
+                train=args.train,
+                seed=args.seed,
+                limit=args.limit,
+            )
+        except (FileNotFoundError, ValueError) as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        report = {key: value for key, value in report.items() if key != "cases"}
         json.dump(report, sys.stdout, indent=2)
         sys.stdout.write("\n")
         return 0

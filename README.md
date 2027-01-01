@@ -89,6 +89,7 @@ python -m kiln prepare --model-name distilgpt2
 python -m kiln task
 python -m kiln task --build
 python -m kiln task-score --predictions predictions.jsonl --split test
+python -m kiln task-bench --train
 python -m kiln train --config configs/demo.yaml
 python -m kiln runs --config configs/demo.yaml
 python -m kiln log

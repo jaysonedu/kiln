@@ -41,6 +41,8 @@ class TrainConfig:
     logging_steps: int = 1
     eval_steps: int = 0
     seed: int = 17
+    append_eos: bool = False
+    lr_scheduler: str = "linear"
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -63,6 +65,8 @@ class TrainConfig:
             "logging_steps": self.logging_steps,
             "eval_steps": self.eval_steps,
             "seed": self.seed,
+            "append_eos": self.append_eos,
+            "lr_scheduler": self.lr_scheduler,
         }
 
 
@@ -110,6 +114,8 @@ def load_config(path: Path | str | None = None) -> TrainConfig:
         logging_steps=int(payload.get("logging_steps", 1)),
         eval_steps=int(payload.get("eval_steps", 0)),
         seed=int(payload.get("seed", 17)),
+        append_eos=bool(payload.get("append_eos", False)),
+        lr_scheduler=str(payload.get("lr_scheduler", "linear")),
     )
     _validate(config)
     return config
@@ -130,5 +136,7 @@ def _validate(config: TrainConfig) -> None:
         raise ValueError("max_steps must be -1 or a positive integer")
     if config.eval_steps < 0:
         raise ValueError("eval_steps must be 0 or a positive integer")
+    if config.lr_scheduler not in ("linear", "cosine", "constant", "constant_with_warmup"):
+        raise ValueError(f"unsupported lr_scheduler {config.lr_scheduler!r}")
     if config.logging_steps < 1:
         raise ValueError("logging_steps must be >= 1")
