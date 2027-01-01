@@ -27,6 +27,7 @@ from kiln.generate import (
 from kiln.compare_generations import compare_generations
 from kiln.decode_presets import delete_preset, get_preset, load_presets, save_preset
 from kiln.firings import get_firing, load_firings, record_firing
+from kiln.generation_export import write_generation_export
 from kiln.history import load_run
 from kiln.inspect import DEFAULT_QUALITY, inspect_dataset
 from kiln.preview import DEFAULT_PREVIEW_LIMIT, preview_dataset
@@ -132,6 +133,9 @@ def build_parser() -> argparse.ArgumentParser:
     history.add_argument("--id", dest="firing_id", default=None, help="Firing id to reopen.")
     history.add_argument("--left", default=None, help="Left firing id for a side-by-side compare.")
     history.add_argument("--right", default=None, help="Right firing id for a side-by-side compare.")
+    history.add_argument("--export", action="store_true", help="Export one saved generation by --id.")
+    history.add_argument("--format", choices=("json", "md", "csv"), default="md")
+    history.add_argument("--output", type=Path, default=None, help="Export destination. Defaults to artifacts/generation_export.")
 
     suite = sub.add_parser("suite", help="View or edit the eval prompt suite, then optionally run it.")
     suite.add_argument("--prompt", action="append", default=[], help="Replacement prompt. Repeat for each suite row.")
@@ -411,6 +415,27 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.write("\n")
         return 0
     if args.command == "history":
+        if args.export:
+            if not args.firing_id:
+                print("history export needs --id", file=sys.stderr)
+                return 1
+            suffix = {"json": ".json", "md": ".md", "csv": ".csv"}[args.format]
+            output = args.output or Path("artifacts") / f"generation_export{suffix}"
+            try:
+                report = write_generation_export(args.firing_id, args.format, output)
+            except ValueError as exc:
+                print(str(exc), file=sys.stderr)
+                return 1
+            except KeyError as exc:
+                print(f"unknown firing: {exc.args[0]}", file=sys.stderr)
+                return 1
+            json.dump(
+                {"id": report["id"], "format": args.format, "output": report["output"]},
+                sys.stdout,
+                indent=2,
+            )
+            sys.stdout.write("\n")
+            return 0
         if args.left or args.right:
             if not args.left or not args.right:
                 print("history compare needs --left and --right", file=sys.stderr)

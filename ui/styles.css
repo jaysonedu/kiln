@@ -202,15 +202,44 @@ h1 {
   padding-left: 18px;
 }
 
+.generation-export,
 .generation-compare {
   margin-top: 16px;
   padding-top: 12px;
   border-top: 1px solid #3b2d24;
 }
 
+.generation-export h3,
 .generation-compare h3 {
   margin: 0 0 8px;
   font-size: 16px;
+}
+
+.generation-export label {
+  display: block;
+  margin: 8px 0 4px;
+  color: var(--clay);
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 12px;
+}
+
+.generation-export select {
+  width: 100%;
+  margin: 0 0 8px;
+  padding: 8px;
+  border: 1px solid #4a372c;
+  background: #16110e;
+  color: var(--paper);
+  font: 14px/1.3 Consolas, "Courier New", monospace;
+}
+
+#generation-export-preview {
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--ash);
+  font: 12px/1.45 Consolas, "Courier New", monospace;
+  min-height: 6em;
 }
 
 .generation-compare label {

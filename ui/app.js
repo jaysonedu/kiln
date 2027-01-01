@@ -49,6 +49,13 @@ const runGenerationCompare = document.getElementById("run-generation-compare");
 const generationCompareStatus = document.getElementById("generation-compare-status");
 const compareLeftPane = document.getElementById("compare-left-pane");
 const compareRightPane = document.getElementById("compare-right-pane");
+const exportFiring = document.getElementById("export-firing");
+const exportGenerationBtn = document.getElementById("export-generation");
+const generationExportStatus = document.getElementById("generation-export-status");
+const generationExportPreview = document.getElementById("generation-export-preview");
+const exportGenerationMd = document.getElementById("export-generation-md");
+const exportGenerationJson = document.getElementById("export-generation-json");
+const exportGenerationCsv = document.getElementById("export-generation-csv");
 let loadedFirings = [];
 const templateSelect = document.getElementById("template-id");
 const templateFields = document.getElementById("template-fields");
@@ -365,6 +372,46 @@ function renderHistory(firings) {
   });
 }
 
+function exportHref(firingId, format) {
+  return `/history/${encodeURIComponent(firingId)}/export?format=${encodeURIComponent(format)}`;
+}
+
+function fillExportSelect(firings) {
+  const previous = exportFiring.value;
+  exportFiring.replaceChildren();
+  if (!firings.length) {
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "No firings yet";
+    exportFiring.appendChild(option);
+    exportGenerationMd.removeAttribute("href");
+    exportGenerationJson.removeAttribute("href");
+    exportGenerationCsv.removeAttribute("href");
+    return;
+  }
+  firings.forEach((item) => {
+    const option = document.createElement("option");
+    option.value = item.id;
+    option.textContent = `${item.view} · ${item.prompt} · ${item.id}`;
+    exportFiring.appendChild(option);
+  });
+  exportFiring.value = firings.some((item) => item.id === previous) ? previous : firings[0].id;
+  syncExportLinks();
+}
+
+function syncExportLinks() {
+  const firingId = exportFiring.value;
+  if (!firingId) {
+    exportGenerationMd.removeAttribute("href");
+    exportGenerationJson.removeAttribute("href");
+    exportGenerationCsv.removeAttribute("href");
+    return;
+  }
+  exportGenerationMd.href = exportHref(firingId, "md");
+  exportGenerationJson.href = exportHref(firingId, "json");
+  exportGenerationCsv.href = exportHref(firingId, "csv");
+}
+
 function fillCompareSelects(firings) {
   const previousLeft = compareLeft.value;
   const previousRight = compareRight.value;
@@ -420,10 +467,38 @@ async function loadHistory() {
     loadedFirings = payload.firings || [];
     renderHistory(loadedFirings);
     fillCompareSelects(loadedFirings);
+    fillExportSelect(loadedFirings);
   } catch (error) {
     historyStatus.textContent = "Could not load firing history.";
   }
 }
+
+exportFiring.addEventListener("change", syncExportLinks);
+
+async function exportGeneration() {
+  const firingId = exportFiring.value;
+  if (!firingId) {
+    generationExportStatus.textContent = "Save a firing before exporting a generation.";
+    return;
+  }
+  exportGenerationBtn.disabled = true;
+  try {
+    const response = await fetch(exportHref(firingId, "md"));
+    const text = await response.text();
+    if (!response.ok) {
+      generationExportStatus.textContent = "Generation export failed.";
+      return;
+    }
+    generationExportPreview.textContent = text;
+    generationExportStatus.textContent = `Exported firing ${firingId}, including prompt, decode settings, and output.`;
+  } catch (error) {
+    generationExportStatus.textContent = "Generation export failed.";
+  } finally {
+    exportGenerationBtn.disabled = false;
+  }
+}
+
+exportGenerationBtn.addEventListener("click", exportGeneration);
 
 runGenerationCompare.addEventListener("click", async () => {
   const left = compareLeft.value;

@@ -216,6 +216,21 @@
         <ol id="history-list">
           <li>No firings yet.</li>
         </ol>
+        <div class="generation-export" id="generation-export">
+          <h3>Export a saved generation</h3>
+          <label for="export-firing">Saved firing</label>
+          <select id="export-firing"></select>
+          <div class="suite-actions">
+            <button type="button" id="export-generation">Export generation</button>
+          </div>
+          <p class="export-links">
+            <a id="export-generation-md" href="#">Markdown</a>
+            <a id="export-generation-json" href="#">JSON</a>
+            <a id="export-generation-csv" href="#">CSV</a>
+          </p>
+          <p id="generation-export-status" class="decode-used">Export a saved firing, including the prompt, decode settings, and chamber outputs.</p>
+          <pre id="generation-export-preview">No export yet.</pre>
+        </div>
         <div class="generation-compare" id="generation-compare">
           <h3>Compare two generations</h3>
           <label for="compare-left">Left firing</label>
