@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import time
 import uuid
+from pathlib import Path
 from typing import Any, Iterator, Literal
 
 from fastapi import FastAPI, HTTPException, Query, Request, Response
@@ -12,6 +13,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from kiln.checkpoints import list_adapters, resolve_adapter
 from kiln.generate import (
     DEFAULT_REPETITION_PENALTY,
     DEFAULT_STOP,
@@ -27,7 +29,7 @@ from kiln.data import load_jsonl
 from kiln.evaluate import DEFAULT_METRICS
 from kiln.export import load_metrics, render_export
 from kiln.inspect import inspect_examples
-from kiln.paths import DEFAULT_INSTRUCTIONS, REPO_ROOT
+from kiln.paths import CHECKPOINTS_DIR, DEFAULT_INSTRUCTIONS, REPO_ROOT
 from kiln.prompts import EVAL_PROMPTS
 from kiln.templates import list_templates, render_template
 
@@ -61,6 +63,10 @@ class TemplateRenderBody(BaseModel):
     fields: dict[str, str] = Field(default_factory=dict)
 
 
+class CheckpointLoadBody(BaseModel):
+    id: str = Field(min_length=1)
+
+
 class BatchBody(BaseModel):
     prompts: list[str] = Field(min_length=1, max_length=MAX_BATCH)
     variant: Literal["base", "adapter", "both"] = "both"
@@ -90,10 +96,11 @@ class GenerateBody(BaseModel):
     min_tokens: int = Field(default=0, ge=0, le=256)
 
 
-def create_app(generator: Any | None = None) -> FastAPI:
+def create_app(generator: Any | None = None, checkpoints_root: Path | None = None) -> FastAPI:
     app = FastAPI(title="kiln", version="0.1.0")
     app.state.generator = generator
     app.state.stats = ServeStats()
+    app.state.checkpoints_root = Path(checkpoints_root) if checkpoints_root is not None else CHECKPOINTS_DIR
 
     @app.middleware("http")
     async def count_requests(request: Request, call_next):
@@ -134,6 +141,42 @@ def create_app(generator: Any | None = None) -> FastAPI:
             payload["adapter_loaded"] = health_payload.get("adapter_loaded")
             payload["device"] = health_payload.get("device")
         return payload
+
+    @app.get("/checkpoints")
+    def checkpoints() -> dict[str, Any]:
+        adapters = list_adapters(app.state.checkpoints_root)
+        active = None
+        if app.state.generator is not None:
+            health_payload = app.state.generator.health()
+            active = {
+                "adapter_dir": health_payload.get("adapter_dir"),
+                "adapter_loaded": health_payload.get("adapter_loaded"),
+            }
+        return {"count": len(adapters), "adapters": adapters, "active": active}
+
+    @app.post("/checkpoints/load")
+    def load_checkpoint(body: CheckpointLoadBody) -> dict[str, Any]:
+        engine = _engine(app)
+        try:
+            path = resolve_adapter(body.id, app.state.checkpoints_root)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        setter = getattr(engine, "set_adapter", None)
+        if setter is None:
+            raise HTTPException(status_code=400, detail="generator cannot switch adapters")
+        try:
+            health_payload = setter(str(path))
+        except (FileNotFoundError, RuntimeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {
+            "id": body.id,
+            "path": str(path),
+            "adapter_loaded": health_payload.get("adapter_loaded"),
+            "adapter_dir": health_payload.get("adapter_dir"),
+            "model_name": health_payload.get("model_name"),
+        }
 
     @app.get("/prompts")
     def prompts() -> dict[str, Any]:
@@ -326,5 +369,5 @@ def load_generator(model_name: str, adapter_dir: str | None) -> Generator:
     return Generator(model_name=model_name, adapter_dir=adapter_dir)
 
 
-def build_stub_app() -> FastAPI:
-    return create_app(StubGenerator())
+def build_stub_app(checkpoints_root: Path | None = None) -> FastAPI:
+    return create_app(StubGenerator(), checkpoints_root=checkpoints_root)

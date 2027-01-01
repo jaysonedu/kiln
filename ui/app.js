@@ -34,6 +34,9 @@ const templateFields = document.getElementById("template-fields");
 const applyTemplate = document.getElementById("apply-template");
 const templateStatus = document.getElementById("template-status");
 let loadedTemplates = [];
+const checkpointSelect = document.getElementById("checkpoint-id");
+const loadCheckpoint = document.getElementById("load-checkpoint");
+const checkpointStatus = document.getElementById("checkpoint-status");
 const fireBatch = document.getElementById("fire-batch");
 const batchStatus = document.getElementById("batch-status");
 const batchList = document.getElementById("batch-list");
@@ -235,6 +238,65 @@ function renderTemplateFields() {
     templateFields.appendChild(input);
   });
 }
+
+async function loadCheckpoints() {
+  checkpointSelect.replaceChildren();
+  try {
+    const response = await fetch("/checkpoints");
+    const payload = await response.json();
+    const adapters = payload.adapters || [];
+    if (!adapters.length) {
+      const option = document.createElement("option");
+      option.value = "";
+      option.textContent = "No saved adapters";
+      checkpointSelect.appendChild(option);
+      checkpointStatus.textContent = "No saved adapters under checkpoints/. Train one, then reload this page.";
+      return;
+    }
+    adapters.forEach((item) => {
+      const option = document.createElement("option");
+      option.value = item.id;
+      option.textContent = item.model_name ? `${item.id} · ${item.model_name}` : item.id;
+      checkpointSelect.appendChild(option);
+    });
+    const activeDir = payload.active && payload.active.adapter_dir ? String(payload.active.adapter_dir) : "";
+    const match = adapters.find((item) => activeDir.endsWith(item.id) || activeDir.endsWith(item.path));
+    if (match) checkpointSelect.value = match.id;
+    checkpointStatus.textContent = payload.active && payload.active.adapter_loaded
+      ? `Loaded ${payload.active.adapter_dir}.`
+      : "Pick a saved adapter and load it.";
+  } catch (error) {
+    checkpointStatus.textContent = "Could not list saved adapters.";
+  }
+}
+
+loadCheckpoint.addEventListener("click", async () => {
+  const adapterId = checkpointSelect.value;
+  if (!adapterId) {
+    checkpointStatus.textContent = "No saved adapter is selected.";
+    return;
+  }
+  loadCheckpoint.disabled = true;
+  try {
+    const response = await fetch("/checkpoints/load", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: adapterId }),
+    });
+    const payload = await response.json();
+    if (!response.ok) {
+      checkpointStatus.textContent = payload.detail || "Adapter load failed.";
+      return;
+    }
+    checkpointStatus.textContent = `Loaded ${payload.id} for generate and eval.`;
+    refreshHealth();
+    refreshInspect();
+  } catch (error) {
+    checkpointStatus.textContent = "Adapter load failed.";
+  } finally {
+    loadCheckpoint.disabled = false;
+  }
+});
 
 async function loadTemplates() {
   try {
@@ -492,3 +554,4 @@ refreshHealth();
 refreshInspect();
 loadPresets();
 loadTemplates();
+loadCheckpoints();
