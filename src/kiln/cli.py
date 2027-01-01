@@ -12,7 +12,8 @@ from kiln.checkpoints import list_adapters, resolve_adapter
 from kiln.compare import compare_rows, load_batch_rows
 from kiln.config import DEFAULT_CONFIG, TrainConfig, load_config
 from kiln.data import prepare_dataset
-from kiln.evaluate import DEFAULT_METRICS, evaluate_config
+from kiln.evaluate import DEFAULT_METRICS, DEFAULT_SUITE_REPORT, evaluate_config, evaluate_suite
+from kiln.prompts import load_suite, reset_suite, save_suite
 from kiln.export import load_metrics, write_export
 from kiln.generate import (
     DEFAULT_REPETITION_PENALTY,
@@ -111,6 +112,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     history = sub.add_parser("history", help="List saved generations or reopen one by id.")
     history.add_argument("--id", dest="firing_id", default=None, help="Firing id to reopen.")
+
+    suite = sub.add_parser("suite", help="View or edit the eval prompt suite, then optionally run it.")
+    suite.add_argument("--prompt", action="append", default=[], help="Replacement prompt. Repeat for each suite row.")
+    suite.add_argument("--reset", action="store_true", help="Restore the bundled default eval suite.")
+    suite.add_argument("--run", action="store_true", help="Generate the current suite on base and adapter.")
+    suite.add_argument("--stub", action="store_true", help="Use the deterministic stub generator for --run.")
+    suite.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+    suite.add_argument("--adapter", default=None, help="Saved adapter id or checkpoints/ path.")
 
     batch = sub.add_parser("batch", help="Generate completions for a prompt file and write JSONL.")
     batch.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
@@ -298,6 +307,34 @@ def main(argv: list[str] | None = None) -> int:
                 sys.stdout.write("\n")
             return 0
         json.dump({"query": args.query, "count": len(matches), "matches": matches}, sys.stdout, indent=2)
+        sys.stdout.write("\n")
+        return 0
+    if args.command == "suite":
+        if args.reset:
+            prompts = reset_suite()
+        elif args.prompt:
+            try:
+                prompts = save_suite(args.prompt)
+            except ValueError as exc:
+                print(str(exc), file=sys.stderr)
+                return 1
+        else:
+            prompts = load_suite()
+        payload: dict = {"count": len(prompts), "prompts": prompts}
+        if args.run:
+            if args.stub:
+                generator = StubGenerator()
+            else:
+                config = load_config(args.config)
+                adapter = _adapter_path(config, args.adapter)
+                generator = Generator(model_name=config.model_name, adapter_dir=adapter)
+            metrics = evaluate_suite(generator, prompts, report_path=DEFAULT_SUITE_REPORT, metrics_path=DEFAULT_METRICS)
+            payload["eval"] = {
+                "count": len(metrics.get("generations") or []),
+                "base_text_metrics": metrics.get("base_text_metrics"),
+                "adapter_text_metrics": metrics.get("adapter_text_metrics"),
+            }
+        json.dump(payload, sys.stdout, indent=2)
         sys.stdout.write("\n")
         return 0
     if args.command == "history":

@@ -43,6 +43,11 @@ const searchStatus = document.getElementById("search-status");
 const checkpointSelect = document.getElementById("checkpoint-id");
 const loadCheckpoint = document.getElementById("load-checkpoint");
 const checkpointStatus = document.getElementById("checkpoint-status");
+const suiteText = document.getElementById("suite-text");
+const saveSuite = document.getElementById("save-suite");
+const resetSuite = document.getElementById("reset-suite");
+const runEval = document.getElementById("run-eval");
+const suiteStatus = document.getElementById("suite-status");
 const fireBatch = document.getElementById("fire-batch");
 const batchStatus = document.getElementById("batch-status");
 const batchList = document.getElementById("batch-list");
@@ -213,9 +218,10 @@ async function refreshInspect() {
       evalSummary.textContent = "No local eval metrics yet. Run evaluate to fill this panel.";
     } else {
       const payload = await evalResponse.json();
+      const loss = (value) => (value === null || value === undefined ? "n/a" : value);
       evalSummary.textContent =
-        `${payload.model_name || "model"} · base loss ${payload.base_val_loss} · ` +
-        `adapter loss ${payload.adapter_val_loss} · delta ${payload.delta_val_loss}`;
+        `${payload.model_name || "model"} · base loss ${loss(payload.base_val_loss)} · ` +
+        `adapter loss ${loss(payload.adapter_val_loss)} · delta ${loss(payload.delta_val_loss)}`;
     }
   } catch (error) {
     evalSummary.textContent = "Eval snapshot unavailable.";
@@ -350,8 +356,20 @@ async function rememberFiring(prompt, view, requestId, settings) {
   }
 }
 
+function fillSuiteEditor(prompts) {
+  suiteText.value = prompts.join("\n");
+}
+
+function suiteFromEditor() {
+  return suiteText.value
+    .split("\n")
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
 function renderPresets(prompts) {
   presetsEl.replaceChildren();
+  fillSuiteEditor(prompts);
   prompts.forEach((prompt) => {
     const chip = document.createElement("button");
     chip.type = "button";
@@ -538,10 +556,72 @@ async function loadPresets() {
     const response = await fetch("/prompts");
     const payload = await response.json();
     renderPresets(payload.prompts && payload.prompts.length ? payload.prompts : FALLBACK_PROMPTS);
+    suiteStatus.textContent = `${(payload.prompts || []).length} suite prompts loaded.`;
   } catch (error) {
     renderPresets(FALLBACK_PROMPTS);
+    suiteStatus.textContent = "Using the bundled fallback suite.";
   }
 }
+
+saveSuite.addEventListener("click", async () => {
+  const prompts = suiteFromEditor();
+  saveSuite.disabled = true;
+  try {
+    const response = await fetch("/prompts", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompts }),
+    });
+    const payload = await response.json();
+    if (!response.ok) {
+      suiteStatus.textContent = payload.detail || "Could not save the eval suite.";
+      return;
+    }
+    renderPresets(payload.prompts || []);
+    suiteStatus.textContent = `Saved ${payload.count} suite prompts.`;
+  } catch (error) {
+    suiteStatus.textContent = "Could not save the eval suite.";
+  } finally {
+    saveSuite.disabled = false;
+  }
+});
+
+resetSuite.addEventListener("click", async () => {
+  resetSuite.disabled = true;
+  try {
+    const response = await fetch("/prompts/reset", { method: "POST" });
+    const payload = await response.json();
+    if (!response.ok) {
+      suiteStatus.textContent = payload.detail || "Could not reset the eval suite.";
+      return;
+    }
+    renderPresets(payload.prompts || []);
+    suiteStatus.textContent = "Restored the default eval suite.";
+  } catch (error) {
+    suiteStatus.textContent = "Could not reset the eval suite.";
+  } finally {
+    resetSuite.disabled = false;
+  }
+});
+
+runEval.addEventListener("click", async () => {
+  runEval.disabled = true;
+  suiteStatus.textContent = "Running eval on the current suite…";
+  try {
+    const response = await fetch("/eval/run", { method: "POST" });
+    const payload = await response.json();
+    if (!response.ok) {
+      suiteStatus.textContent = payload.detail || "Eval run failed.";
+      return;
+    }
+    suiteStatus.textContent = `Eval finished for ${payload.count} prompts.`;
+    refreshInspect();
+  } catch (error) {
+    suiteStatus.textContent = "Eval run failed.";
+  } finally {
+    runEval.disabled = false;
+  }
+});
 
 function selectedView() {
   return form.querySelector("input[name='view']:checked").value;

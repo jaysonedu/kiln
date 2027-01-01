@@ -68,6 +68,16 @@
           <p id="template-status" class="decode-used">Pick a template, fill its fields, and load the prompt.</p>
         </div>
         <div id="presets" class="presets" aria-label="Eval suite prompts"></div>
+        <div class="suite-editor">
+          <label for="suite-text">Eval prompt suite</label>
+          <textarea id="suite-text" rows="6" placeholder="One prompt per line"></textarea>
+          <div class="suite-actions">
+            <button type="button" id="save-suite">Save suite</button>
+            <button type="button" id="reset-suite">Reset suite</button>
+            <button type="button" id="run-eval">Run eval</button>
+          </div>
+          <p id="suite-status" class="decode-used">View and edit the eval prompt suite, then run eval.</p>
+        </div>
         <textarea id="prompt" name="prompt" rows="4" required>Explain what a hash map is.</textarea>
 
         <div class="controls">

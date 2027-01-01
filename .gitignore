@@ -34,6 +34,7 @@ htmlcov/
 # Generated data splits and local stats
 data/processed/
 artifacts/*.json
+artifacts/eval_suite_report.md
 
 # Training artifacts
 checkpoints/
