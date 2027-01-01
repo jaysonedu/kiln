@@ -22,6 +22,7 @@ from kiln.generate import (
     Generator,
     StubGenerator,
 )
+from kiln.firings import get_firing, load_firings, record_firing
 from kiln.history import load_run
 from kiln.inspect import DEFAULT_QUALITY, inspect_dataset
 from kiln.recent import remember_prompt
@@ -107,6 +108,9 @@ def build_parser() -> argparse.ArgumentParser:
     search = sub.add_parser("search", help="Search saved templates and recent prompts.")
     search.add_argument("--query", default="", help="Case-insensitive substring. Empty lists the catalog.")
     search.add_argument("--load", action="store_true", help="Print only the first matching prompt.")
+
+    history = sub.add_parser("history", help="List saved generations or reopen one by id.")
+    history.add_argument("--id", dest="firing_id", default=None, help="Firing id to reopen.")
 
     batch = sub.add_parser("batch", help="Generate completions for a prompt file and write JSONL.")
     batch.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
@@ -296,6 +300,19 @@ def main(argv: list[str] | None = None) -> int:
         json.dump({"query": args.query, "count": len(matches), "matches": matches}, sys.stdout, indent=2)
         sys.stdout.write("\n")
         return 0
+    if args.command == "history":
+        if args.firing_id:
+            row = get_firing(args.firing_id)
+            if row is None:
+                print(f"unknown firing: {args.firing_id}", file=sys.stderr)
+                return 1
+            json.dump(row, sys.stdout, indent=2)
+            sys.stdout.write("\n")
+            return 0
+        rows = load_firings()
+        json.dump({"count": len(rows), "firings": rows}, sys.stdout, indent=2)
+        sys.stdout.write("\n")
+        return 0
     if args.command == "batch":
         prompts = load_prompts(args.input)
         if args.stub:
@@ -357,6 +374,22 @@ def main(argv: list[str] | None = None) -> int:
         )
         remember_prompt(args.prompt)
         text = str(result["text"])
+        record_firing(
+            prompt=args.prompt,
+            view=args.variant,
+            base_text=text if args.variant == "base" else "",
+            adapter_text=text if args.variant == "adapter" else "",
+            settings={
+                "temperature": args.temperature,
+                "max_tokens": args.max_tokens,
+                "top_p": args.top_p,
+                "repetition_penalty": args.repetition_penalty,
+                "min_tokens": args.min_tokens,
+                "no_repeat_ngram_size": args.no_repeat_ngram_size,
+                "seed": args.seed,
+                "stop": list(stop),
+            },
+        )
         sys.stdout.write(text)
         if not text.endswith("\n"):
             sys.stdout.write("\n")

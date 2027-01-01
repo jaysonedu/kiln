@@ -28,6 +28,7 @@ from kiln.compare import compare_prompts
 from kiln.data import load_jsonl
 from kiln.evaluate import DEFAULT_METRICS
 from kiln.export import load_metrics, render_export
+from kiln.firings import get_firing, load_firings, record_firing
 from kiln.inspect import inspect_examples
 from kiln.paths import CHECKPOINTS_DIR, DEFAULT_INSTRUCTIONS, REPO_ROOT
 from kiln.prompts import EVAL_PROMPTS
@@ -82,6 +83,15 @@ class BatchBody(BaseModel):
     seed: int | None = Field(default=None, ge=0)
     no_repeat_ngram_size: int = Field(default=0, ge=0, le=8)
     min_tokens: int = Field(default=0, ge=0, le=256)
+
+
+class HistoryBody(BaseModel):
+    prompt: str = Field(min_length=1)
+    view: Literal["base", "adapter", "both"] = "both"
+    base_text: str = ""
+    adapter_text: str = ""
+    request_id: str | None = None
+    settings: dict[str, Any] = Field(default_factory=dict)
 
 
 class GenerateBody(BaseModel):
@@ -193,6 +203,32 @@ def create_app(generator: Any | None = None, checkpoints_root: Path | None = Non
     def search(q: str = Query(default="")) -> dict[str, Any]:
         matches = search_prompts(q)
         return {"query": q, "count": len(matches), "matches": matches}
+
+    @app.get("/history")
+    def history() -> dict[str, Any]:
+        rows = load_firings()
+        return {"count": len(rows), "firings": rows}
+
+    @app.get("/history/{firing_id}")
+    def history_item(firing_id: str) -> dict[str, Any]:
+        row = get_firing(firing_id)
+        if row is None:
+            raise HTTPException(status_code=404, detail=f"unknown firing: {firing_id}")
+        return row
+
+    @app.post("/history")
+    def save_history(body: HistoryBody) -> dict[str, Any]:
+        try:
+            return record_firing(
+                prompt=body.prompt,
+                view=body.view,
+                base_text=body.base_text,
+                adapter_text=body.adapter_text,
+                request_id=body.request_id,
+                settings=body.settings,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.post("/templates/render")
     def render(body: TemplateRenderBody) -> dict[str, Any]:
