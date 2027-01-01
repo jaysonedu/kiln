@@ -8,8 +8,9 @@ import sys
 from pathlib import Path
 
 from kiln.batch import generate_batch, load_prompts, write_jsonl
+from kiln.checkpoints import list_adapters, resolve_adapter
 from kiln.compare import compare_rows, load_batch_rows
-from kiln.config import DEFAULT_CONFIG, load_config
+from kiln.config import DEFAULT_CONFIG, TrainConfig, load_config
 from kiln.data import prepare_dataset
 from kiln.evaluate import DEFAULT_METRICS, evaluate_config
 from kiln.export import load_metrics, write_export
@@ -55,9 +56,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     runs = sub.add_parser("runs", help="Print the last train summary and loss history for a config.")
     runs.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+    runs.add_argument("--adapter", default=None, help="Saved adapter id or checkpoints/ path.")
+
+    checkpoints = sub.add_parser("checkpoints", help="List saved LoRA adapters under checkpoints/.")
+    checkpoints.add_argument("--root", type=Path, default=None, help="Directory to scan. Defaults to checkpoints/.")
 
     evaluate = sub.add_parser("evaluate", help="Compare base vs adapter loss and write a generation report.")
     evaluate.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+    evaluate.add_argument("--adapter", default=None, help="Saved adapter id or checkpoints/ path.")
     evaluate.add_argument("--max-new-tokens", type=int, default=48)
     evaluate.add_argument("--temperature", type=float, default=0.0)
     evaluate.add_argument(
@@ -69,6 +75,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     serve = sub.add_parser("serve", help="Start the FastAPI generate server.")
     serve.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+    serve.add_argument("--adapter", default=None, help="Saved adapter id or checkpoints/ path.")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
     serve.add_argument("--stub", action="store_true", help="Serve a deterministic stub generator.")
@@ -85,6 +92,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     batch = sub.add_parser("batch", help="Generate completions for a prompt file and write JSONL.")
     batch.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+    batch.add_argument("--adapter", default=None, help="Saved adapter id or checkpoints/ path.")
     batch.add_argument("--input", type=Path, required=True)
     batch.add_argument("--output", type=Path, default=Path("artifacts/batch.jsonl"))
     batch.add_argument("--variant", choices=("base", "adapter", "both"), default="both")
@@ -103,6 +111,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     generate = sub.add_parser("generate", help="Generate one completion from the CLI.")
     generate.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+    generate.add_argument("--adapter", default=None, help="Saved adapter id or checkpoints/ path.")
     generate.add_argument("--prompt", required=True)
     generate.add_argument("--variant", choices=("base", "adapter"), default="adapter")
     generate.add_argument("--max-tokens", type=int, default=64)
@@ -130,6 +139,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Disable default stop sequences.",
     )
     return parser
+
+
+def _adapter_path(config: TrainConfig, adapter: str | None) -> str | None:
+    if adapter:
+        return str(resolve_adapter(adapter))
+    if config.output_dir.exists():
+        return str(config.output_dir)
+    return None
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -160,14 +177,22 @@ def main(argv: list[str] | None = None) -> int:
         json.dump(summary, sys.stdout, indent=2, default=str)
         sys.stdout.write("\n")
         return 0
+    if args.command == "checkpoints":
+        adapters = list_adapters(args.root)
+        json.dump({"count": len(adapters), "adapters": adapters}, sys.stdout, indent=2)
+        sys.stdout.write("\n")
+        return 0
     if args.command == "runs":
         config = load_config(args.config)
-        summary = load_run(config.output_dir)
+        output_dir = resolve_adapter(args.adapter) if args.adapter else config.output_dir
+        summary = load_run(output_dir)
         json.dump(summary, sys.stdout, indent=2, default=str)
         sys.stdout.write("\n")
         return 0
     if args.command == "evaluate":
         config = load_config(args.config)
+        if args.adapter:
+            config.output_dir = resolve_adapter(args.adapter)
         metrics = evaluate_config(
             config,
             max_new_tokens=args.max_new_tokens,
@@ -190,7 +215,7 @@ def main(argv: list[str] | None = None) -> int:
             app = build_stub_app()
         else:
             config = load_config(args.config)
-            adapter = str(config.output_dir) if config.output_dir.exists() else None
+            adapter = _adapter_path(config, args.adapter)
             app = create_app(load_generator(config.model_name, adapter))
         uvicorn.run(app, host=args.host, port=args.port)
         return 0
@@ -218,7 +243,7 @@ def main(argv: list[str] | None = None) -> int:
             generator = StubGenerator()
         else:
             config = load_config(args.config)
-            adapter = str(config.output_dir) if config.output_dir.exists() else None
+            adapter = _adapter_path(config, args.adapter)
             generator = Generator(model_name=config.model_name, adapter_dir=adapter)
         rows = generate_batch(
             generator,
@@ -252,7 +277,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "generate":
         config = load_config(args.config)
-        adapter = str(config.output_dir) if config.output_dir.exists() else None
+        adapter = _adapter_path(config, args.adapter)
         generator = Generator(model_name=config.model_name, adapter_dir=adapter)
         if args.no_stop:
             stop: tuple[str, ...] = ()

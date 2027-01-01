@@ -98,16 +98,11 @@ class Generator:
         self.device = "cpu"
         self.tokenizer = load_tokenizer(model_name)
         base = load_causal_lm(model_name)
-        self.adapter_loaded = bool(adapter_dir) and adapter_exists_path(adapter_dir)
-        if self.adapter_loaded:
-            from peft import PeftModel
-
-            self.model = PeftModel.from_pretrained(base, adapter_dir)
-        else:
-            self.model = base
-        self.model.to(self.device)
-        self.model.eval()
+        self._base = base
+        self.adapter_loaded = False
+        self.model = base
         self._torch = torch
+        self.set_adapter(adapter_dir)
 
     def health(self) -> dict[str, Any]:
         return {
@@ -117,6 +112,20 @@ class Generator:
             "adapter_loaded": self.adapter_loaded,
             "device": self.device,
         }
+
+    def set_adapter(self, adapter_dir: str | None) -> dict[str, Any]:
+        loaded = bool(adapter_dir) and adapter_exists_path(adapter_dir)
+        self.adapter_dir = adapter_dir
+        self.adapter_loaded = loaded
+        if loaded:
+            from peft import PeftModel
+
+            self.model = PeftModel.from_pretrained(self._base, adapter_dir)
+        else:
+            self.model = self._base
+        self.model.to(self.device)
+        self.model.eval()
+        return self.health()
 
     def generate(self, request: GenerationRequest) -> str:
         pieces = list(self.stream(request))
@@ -220,9 +229,14 @@ class StubGenerator:
             "status": "ok",
             "model_name": self.model_name,
             "adapter_dir": self.adapter_dir,
-            "adapter_loaded": True,
+            "adapter_loaded": self.adapter_loaded,
             "device": self.device,
         }
+
+    def set_adapter(self, adapter_dir: str | None) -> dict[str, Any]:
+        self.adapter_dir = adapter_dir
+        self.adapter_loaded = adapter_dir is not None
+        return self.health()
 
     def generate(self, request: GenerationRequest) -> str:
         return "".join(self.stream(request))
