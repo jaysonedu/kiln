@@ -20,6 +20,7 @@ const minTokensOut = document.getElementById("min-tokens-out");
 const noRepeatNgramOut = document.getElementById("no-repeat-ngram-out");
 const stopInstruction = document.getElementById("stop-instruction");
 const stopBlank = document.getElementById("stop-blank");
+const stopCustom = document.getElementById("stop-custom");
 const outBase = document.getElementById("out-base");
 const outAdapter = document.getElementById("out-adapter");
 const metricsBase = document.getElementById("metrics-base");
@@ -74,10 +75,21 @@ noRepeatNgram.addEventListener("input", () => {
   noRepeatNgramOut.value = noRepeatNgram.value;
 });
 
+function parseCustomStops(raw) {
+  if (!raw || !raw.trim()) return [];
+  return raw
+    .split(",")
+    .map((item) => item.replaceAll("\\n", "\n").trim())
+    .filter(Boolean);
+}
+
 function selectedStops() {
   const stops = [];
   if (stopInstruction.checked) stops.push("### Instruction:");
   if (stopBlank.checked) stops.push("\n\n");
+  parseCustomStops(stopCustom.value).forEach((item) => {
+    if (!stops.includes(item)) stops.push(item);
+  });
   return stops;
 }
 

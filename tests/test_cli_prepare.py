@@ -28,3 +28,14 @@ def test_inspect_cli_help_exits_cleanly() -> None:
         assert exc.code == 0
     else:
         raise AssertionError("expected argparse to exit after --help")
+
+
+def test_evaluate_and_batch_cli_help_include_stop_flags(capsys) -> None:
+    for command in ("evaluate", "batch", "generate"):
+        try:
+            main([command, "--help"])
+        except SystemExit as exc:
+            assert exc.code == 0
+        help_text = capsys.readouterr().out
+        assert "--stop" in help_text
+        assert "--no-stop" in help_text
