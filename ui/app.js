@@ -30,7 +30,7 @@ const datasetSummary = document.getElementById("dataset-summary");
 const evalSummary = document.getElementById("eval-summary");
 const serveSummary = document.getElementById("serve-summary");
 const historyList = document.getElementById("history-list");
-const firingHistory = [];
+const historyStatus = document.getElementById("history-status");
 const templateSelect = document.getElementById("template-id");
 const templateFields = document.getElementById("template-fields");
 const applyTemplate = document.getElementById("apply-template");
@@ -230,18 +230,124 @@ async function refreshInspect() {
   }
 }
 
-function rememberFiring(prompt, view, requestId) {
-  firingHistory.unshift({
-    prompt,
-    view,
-    requestId: requestId || "—",
-  });
+function applyDecodeSettings(settings) {
+  if (!settings || typeof settings !== "object") return;
+  if (settings.temperature !== undefined && settings.temperature !== null) {
+    temperature.value = String(settings.temperature);
+    temperatureOut.value = temperature.value;
+  }
+  if (settings.max_tokens !== undefined && settings.max_tokens !== null) {
+    maxTokens.value = String(settings.max_tokens);
+    maxTokensOut.value = maxTokens.value;
+  }
+  if (settings.top_p !== undefined && settings.top_p !== null) {
+    topP.value = String(settings.top_p);
+    topPOut.value = Number(topP.value).toFixed(2);
+  }
+  if (settings.repetition_penalty !== undefined && settings.repetition_penalty !== null) {
+    repetitionPenalty.value = String(settings.repetition_penalty);
+    repetitionPenaltyOut.value = Number(repetitionPenalty.value).toFixed(2);
+  }
+  if (settings.min_tokens !== undefined && settings.min_tokens !== null) {
+    minTokens.value = String(settings.min_tokens);
+    minTokensOut.value = minTokens.value;
+  }
+  if (settings.no_repeat_ngram_size !== undefined && settings.no_repeat_ngram_size !== null) {
+    noRepeatNgram.value = String(settings.no_repeat_ngram_size);
+    noRepeatNgramOut.value = noRepeatNgram.value;
+  }
+  seedInput.value = settings.seed === null || settings.seed === undefined ? "" : String(settings.seed);
+  const stops = Array.isArray(settings.stop) ? settings.stop : [];
+  stopInstruction.checked = stops.includes("### Instruction:");
+  stopBlank.checked = stops.includes("\n\n");
+  const custom = stops.filter((item) => item !== "### Instruction:" && item !== "\n\n");
+  stopCustom.value = custom.map((item) => item.replaceAll("\n", "\\n")).join(", ");
+}
+
+function renderHistory(firings) {
   historyList.replaceChildren();
-  firingHistory.slice(0, 8).forEach((item) => {
+  if (!firings.length) {
+    const empty = document.createElement("li");
+    empty.textContent = "No firings yet.";
+    historyList.appendChild(empty);
+    return;
+  }
+  firings.forEach((item) => {
     const row = document.createElement("li");
-    row.textContent = `${item.view} · ${item.prompt} · ${item.requestId}`;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = `${item.view} · ${item.prompt} · ${item.request_id || item.id}`;
+    button.addEventListener("click", () => reopenFiring(item.id));
+    row.appendChild(button);
     historyList.appendChild(row);
   });
+}
+
+async function loadHistory() {
+  try {
+    const response = await fetch("/history");
+    const payload = await response.json();
+    renderHistory(payload.firings || []);
+  } catch (error) {
+    historyStatus.textContent = "Could not load firing history.";
+  }
+}
+
+function showChamberText(variant, text) {
+  const target = chamberOutput(variant);
+  const metrics = chamberMetrics(variant);
+  const value = (text || "").trim();
+  target.textContent = value || "Waiting for a firing.";
+  renderMetrics(metrics, value);
+}
+
+async function reopenFiring(firingId) {
+  try {
+    const response = await fetch(`/history/${encodeURIComponent(firingId)}`);
+    const payload = await response.json();
+    if (!response.ok) {
+      historyStatus.textContent = payload.detail || "Could not reopen that firing.";
+      return;
+    }
+    promptEl.value = payload.prompt || "";
+    const viewInput = form.querySelector(`input[name='view'][value='${payload.view || "both"}']`);
+    if (viewInput) viewInput.checked = true;
+    applyView(payload.view || "both");
+    applyDecodeSettings(payload.settings || {});
+    showChamberText("base", payload.base_text);
+    showChamberText("adapter", payload.adapter_text);
+    showDecodeSettings(currentDecodeSettings());
+    historyStatus.textContent = `Reopened firing ${payload.id}.`;
+    chambers.scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (error) {
+    historyStatus.textContent = "Could not reopen that firing.";
+  }
+}
+
+async function rememberFiring(prompt, view, requestId, settings) {
+  const body = {
+    prompt,
+    view,
+    base_text: view === "adapter" ? "" : outBase.textContent || "",
+    adapter_text: view === "base" ? "" : outAdapter.textContent || "",
+    request_id: requestId,
+    settings,
+  };
+  try {
+    const response = await fetch("/history", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) {
+      historyStatus.textContent = "Firing saved locally only; history write failed.";
+      return;
+    }
+    historyStatus.textContent = "Saved this firing. Click it later to reopen.";
+    await loadHistory();
+  } catch (error) {
+    historyStatus.textContent = "History write failed.";
+  }
 }
 
 function renderPresets(prompts) {
@@ -603,7 +709,7 @@ form.addEventListener("submit", async (event) => {
       outAdapter.textContent = "Firing…";
       requestId = await generate("adapter", prompt, settings);
     }
-    rememberFiring(prompt, view, requestId);
+    await rememberFiring(prompt, view, requestId, settings);
     refreshInspect();
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -637,3 +743,4 @@ loadPresets();
 loadTemplates();
 loadCheckpoints();
 runPromptSearch();
+loadHistory();
