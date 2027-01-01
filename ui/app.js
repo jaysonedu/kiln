@@ -35,6 +35,13 @@ const serveSummary = document.getElementById("serve-summary");
 const serveLog = document.getElementById("serve-log");
 const historyList = document.getElementById("history-list");
 const historyStatus = document.getElementById("history-status");
+const compareLeft = document.getElementById("compare-left");
+const compareRight = document.getElementById("compare-right");
+const runGenerationCompare = document.getElementById("run-generation-compare");
+const generationCompareStatus = document.getElementById("generation-compare-status");
+const compareLeftPane = document.getElementById("compare-left-pane");
+const compareRightPane = document.getElementById("compare-right-pane");
+let loadedFirings = [];
 const templateSelect = document.getElementById("template-id");
 const templateFields = document.getElementById("template-fields");
 const applyTemplate = document.getElementById("apply-template");
@@ -350,15 +357,98 @@ function renderHistory(firings) {
   });
 }
 
+function fillCompareSelects(firings) {
+  const previousLeft = compareLeft.value;
+  const previousRight = compareRight.value;
+  compareLeft.replaceChildren();
+  compareRight.replaceChildren();
+  if (!firings.length) {
+    [compareLeft, compareRight].forEach((select) => {
+      const option = document.createElement("option");
+      option.value = "";
+      option.textContent = "No firings yet";
+      select.appendChild(option);
+    });
+    return;
+  }
+  firings.forEach((item) => {
+    [compareLeft, compareRight].forEach((select) => {
+      const option = document.createElement("option");
+      option.value = item.id;
+      option.textContent = `${item.view} · ${item.prompt} · ${item.id}`;
+      select.appendChild(option);
+    });
+  });
+  compareLeft.value = firings.some((item) => item.id === previousLeft) ? previousLeft : firings[0].id;
+  compareRight.value = firings.some((item) => item.id === previousRight)
+    ? previousRight
+    : firings[Math.min(1, firings.length - 1)].id;
+}
+
+function formatGenerationPane(item) {
+  const settings = item.settings || {};
+  const stops = Array.isArray(settings.stop) ? formatStops(settings.stop) : "n/a";
+  return [
+    `id ${item.id}`,
+    `prompt: ${item.prompt}`,
+    `view: ${item.view}`,
+    `temperature ${settings.temperature ?? "n/a"}, max tokens ${settings.max_tokens ?? "n/a"}`,
+    `top-p ${settings.top_p ?? "n/a"}, repetition penalty ${settings.repetition_penalty ?? "n/a"}`,
+    `min tokens ${settings.min_tokens ?? "n/a"}, no-repeat n-gram ${settings.no_repeat_ngram_size ?? "n/a"}`,
+    `seed ${settings.seed ?? "none"}, stop ${stops}`,
+    "",
+    "Base:",
+    item.base_text || "(empty)",
+    "",
+    "Adapter:",
+    item.adapter_text || "(empty)",
+  ].join("\n");
+}
+
 async function loadHistory() {
   try {
     const response = await fetch("/history");
     const payload = await response.json();
-    renderHistory(payload.firings || []);
+    loadedFirings = payload.firings || [];
+    renderHistory(loadedFirings);
+    fillCompareSelects(loadedFirings);
   } catch (error) {
     historyStatus.textContent = "Could not load firing history.";
   }
 }
+
+runGenerationCompare.addEventListener("click", async () => {
+  const left = compareLeft.value;
+  const right = compareRight.value;
+  if (!left || !right) {
+    generationCompareStatus.textContent = "Save two firings before comparing generations.";
+    return;
+  }
+  runGenerationCompare.disabled = true;
+  try {
+    const response = await fetch(
+      `/history/compare?left=${encodeURIComponent(left)}&right=${encodeURIComponent(right)}`,
+    );
+    const payload = await response.json();
+    if (!response.ok) {
+      generationCompareStatus.textContent = payload.detail || "Generation compare failed.";
+      return;
+    }
+    compareLeftPane.textContent = formatGenerationPane(payload.left);
+    compareRightPane.textContent = formatGenerationPane(payload.right);
+    const diffs = (payload.setting_diffs || []).map((item) => item.key);
+    generationCompareStatus.textContent =
+      `${payload.same_prompt ? "Same prompt" : "Different prompts"} · ` +
+      `${payload.same_view ? "same view" : "different views"} · ` +
+      `${diffs.length ? `settings differ: ${diffs.join(", ")}` : "same decode settings"} · ` +
+      `${payload.same_base_text ? "same base output" : "different base output"} · ` +
+      `${payload.same_adapter_text ? "same adapter output" : "different adapter output"}`;
+  } catch (error) {
+    generationCompareStatus.textContent = "Generation compare failed.";
+  } finally {
+    runGenerationCompare.disabled = false;
+  }
+});
 
 function showChamberText(variant, text) {
   const target = chamberOutput(variant);
