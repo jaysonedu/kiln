@@ -96,6 +96,9 @@ python -m kiln evaluate --config configs/demo.yaml --adapter demo --stop "### In
 python -m kiln serve --config configs/demo.yaml --adapter demo
 python -m kiln generate --config configs/demo.yaml --adapter demo --prompt "Explain what a hash map is."
 python -m kiln tokenize --stub --prompt "Explain what a hash map is."
+python -m kiln presets
+python -m kiln presets --save "greedy demo" --temperature 0 --max-tokens 24
+python -m kiln presets --load "greedy demo"
 python -m kiln templates
 python -m kiln templates --id explain-topic --field topic="a hash map"
 python -m kiln search --query "hash map"
@@ -127,6 +130,7 @@ python -m kiln export --format csv --output artifacts/eval_export.csv
 - `GET /dataset/preview` shows training examples and the train and eval split that `prepare` would write, before a run.
 - `GET /eval` returns the last local eval snapshot when `artifacts/eval_metrics.json` exists.
 - `GET /eval/export?format=json|md|csv` downloads that snapshot. Missing metrics return 404.
+- `GET /decode/presets` lists named decode presets. `PUT /decode/presets` saves the current settings under a name. `DELETE /decode/presets?name=` removes one preset.
 - `POST /tokenize` shows how a prompt is formatted and tokenized, including the token count, before generation.
 - `POST /generate` accepts `prompt`, `max_tokens`, `min_tokens`, `temperature`, `top_k`, `top_p`, `repetition_penalty`, `no_repeat_ngram_size`, `seed`, `stop`, `variant` (`base` or `adapter`), and `stream`. Non-stream responses include `stopped` and `stop_hit` when a stop sequence ends the completion.
 - `POST /generate/batch` accepts up to 8 prompts and returns one row per prompt for `base`, `adapter`, or `both`.
@@ -191,7 +195,7 @@ Smoke train (`configs/smoke.yaml`, tiny-gpt2, 8 steps) is for tests and first-ru
 - The instruction set is original, bundled under `data/`, and written in a concise study-tutor voice. `inspect` checks duplicates and length before `prepare`. Dataset card: [data/CARD.md](data/CARD.md).
 - Evaluation reports validation loss and perplexity for the base model and the adapter, plus a fixed prompt suite with side-by-side generations, reference-free text metrics, and held-out overlap against gold answers (exact match, token F1, LCS F1).
 - Serving exposes `GET /health`, `GET /ready`, `GET /metrics`, `GET /prompts`, `GET /checkpoints`, and `POST /generate` for the base model and the adapter. `POST /checkpoints/load` switches the active saved adapter. Non-stream generate responses include `request_id`, `latency_ms`, and `completion_tokens`.
-- The workshop UI fires the same prompt at both chambers, streams tokens as they arrive, and shows the decode settings plus live distinct-1 and repetition for each completion. Preview tokens shows the formatted prompt, token list, and token count before a firing. A saved-adapter picker lists checkpoints and loads one for generate. Prompt search finds a saved template or recent prompt and loads the match into the work order. An active-run panel summarizes data, train settings, last eval, and serve status for that adapter. Dataset, last-eval, serve-metrics, and firing-history panels sit around the chambers. The dataset panel lists train and eval examples from the current split. A saved firing can be clicked to restore the prompt, decode settings, and chamber outputs. Two saved firings can be compared side by side. The suite editor shows the eval prompts, saves edits, and runs eval on the current suite. The adapter picker can store a short note beside the selected checkpoint. The serve panel lists recent generate requests with latency and token counts.
+- The workshop UI fires the same prompt at both chambers, streams tokens as they arrive, and shows the decode settings plus live distinct-1 and repetition for each completion. Preview tokens shows the formatted prompt, token list, and token count before a firing. Named decode presets save and restore temperature, max tokens, sampling, and stop settings. A saved-adapter picker lists checkpoints and loads one for generate. Prompt search finds a saved template or recent prompt and loads the match into the work order. An active-run panel summarizes data, train settings, last eval, and serve status for that adapter. Dataset, last-eval, serve-metrics, and firing-history panels sit around the chambers. The dataset panel lists train and eval examples from the current split. A saved firing can be clicked to restore the prompt, decode settings, and chamber outputs. Two saved firings can be compared side by side. The suite editor shows the eval prompts, saves edits, and runs eval on the current suite. The adapter picker can store a short note beside the selected checkpoint. The serve panel lists recent generate requests with latency and token counts.
 
 Details: [docs/design.md](docs/design.md).
 

@@ -1,6 +1,11 @@
 const healthEl = document.getElementById("health");
 const form = document.getElementById("order");
 const fireBtn = document.getElementById("fire");
+const presetName = document.getElementById("preset-name");
+const savePreset = document.getElementById("save-preset");
+const deletePreset = document.getElementById("delete-preset");
+const presetList = document.getElementById("preset-list");
+const presetStatus = document.getElementById("preset-status");
 const previewTokens = document.getElementById("preview-tokens");
 const tokenPreviewStatus = document.getElementById("token-preview-status");
 const tokenList = document.getElementById("token-list");
@@ -967,6 +972,93 @@ fireBatch.addEventListener("click", async () => {
   }
 });
 
+function renderDecodePresets(rows) {
+  presetList.replaceChildren();
+  if (!rows.length) {
+    const empty = document.createElement("span");
+    empty.className = "decode-used";
+    empty.textContent = "No decode presets saved yet.";
+    presetList.appendChild(empty);
+    return;
+  }
+  rows.forEach((item) => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "chip";
+    chip.textContent = item.name;
+    chip.addEventListener("click", () => {
+      applyDecodeSettings(item.settings || {});
+      presetName.value = item.name;
+      presetStatus.textContent = `Loaded decode preset ${item.name}.`;
+    });
+    presetList.appendChild(chip);
+  });
+}
+
+async function loadDecodePresets() {
+  try {
+    const response = await fetch("/decode/presets");
+    const payload = await response.json();
+    renderDecodePresets(payload.presets || []);
+    presetStatus.textContent = payload.count
+      ? `${payload.count} decode preset${payload.count === 1 ? "" : "s"} saved.`
+      : "Save the current decode settings under a name, then load them later.";
+  } catch (error) {
+    presetStatus.textContent = "Could not load decode presets.";
+  }
+}
+
+savePreset.addEventListener("click", async () => {
+  const name = presetName.value.trim();
+  if (!name) {
+    presetStatus.textContent = "Name the decode preset before saving.";
+    return;
+  }
+  const settings = currentDecodeSettings();
+  savePreset.disabled = true;
+  try {
+    const response = await fetch("/decode/presets", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, ...settings }),
+    });
+    const payload = await response.json();
+    if (!response.ok) {
+      presetStatus.textContent = payload.detail || "Could not save the decode preset.";
+      return;
+    }
+    presetStatus.textContent = `Saved decode preset ${payload.name}.`;
+    await loadDecodePresets();
+  } catch (error) {
+    presetStatus.textContent = "Could not save the decode preset.";
+  } finally {
+    savePreset.disabled = false;
+  }
+});
+
+deletePreset.addEventListener("click", async () => {
+  const name = presetName.value.trim();
+  if (!name) {
+    presetStatus.textContent = "Name the decode preset before deleting.";
+    return;
+  }
+  deletePreset.disabled = true;
+  try {
+    const response = await fetch(`/decode/presets?name=${encodeURIComponent(name)}`, { method: "DELETE" });
+    const payload = await response.json();
+    if (!response.ok) {
+      presetStatus.textContent = payload.detail || "Could not delete the decode preset.";
+      return;
+    }
+    presetStatus.textContent = `Deleted decode preset ${payload.name}.`;
+    await loadDecodePresets();
+  } catch (error) {
+    presetStatus.textContent = "Could not delete the decode preset.";
+  } finally {
+    deletePreset.disabled = false;
+  }
+});
+
 previewTokens.addEventListener("click", async () => {
   const prompt = promptEl.value.trim();
   if (!prompt) {
@@ -1055,3 +1147,4 @@ loadTemplates();
 loadCheckpoints();
 runPromptSearch();
 loadHistory();
+loadDecodePresets();

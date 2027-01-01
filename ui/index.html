@@ -150,6 +150,17 @@
           </label>
         </div>
 
+        <div class="decode-presets" id="decode-presets">
+          <label for="preset-name">Decode preset</label>
+          <input id="preset-name" type="text" maxlength="40" placeholder="greedy demo, sampled workshop…" />
+          <div class="suite-actions">
+            <button type="button" id="save-preset">Save preset</button>
+            <button type="button" id="delete-preset">Delete preset</button>
+          </div>
+          <div id="preset-list" class="presets" aria-label="Saved decode presets"></div>
+          <p id="preset-status" class="decode-used">Save the current decode settings under a name, then load them later.</p>
+        </div>
+
         <fieldset class="stops">
           <legend>Stop sequences</legend>
           <label><input id="stop-instruction" type="checkbox" checked /> second <code>### Instruction:</code></label>
