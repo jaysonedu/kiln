@@ -353,6 +353,32 @@ textarea {
   font: 12px/1.3 Consolas, "Courier New", monospace;
 }
 
+.token-preview {
+  margin: 12px 0 0;
+}
+
+.token-preview button {
+  background: transparent;
+  color: var(--paper);
+  border: 1px solid #4a372c;
+}
+
+#token-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+#token-list li {
+  padding: 4px 8px;
+  border: 1px solid #4a372c;
+  color: var(--ash);
+  font: 12px/1.3 Consolas, "Courier New", monospace;
+}
+
 .presets {
   display: flex;
   flex-wrap: wrap;

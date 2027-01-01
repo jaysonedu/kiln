@@ -133,6 +133,10 @@ class HistoryBody(BaseModel):
     settings: dict[str, Any] = Field(default_factory=dict)
 
 
+class TokenizeBody(BaseModel):
+    prompt: str = Field(min_length=1)
+
+
 class GenerateBody(BaseModel):
     prompt: str = Field(min_length=1)
     max_tokens: int = Field(default=64, ge=1, le=256)
@@ -477,6 +481,19 @@ def create_app(generator: Any | None = None, checkpoints_root: Path | None = Non
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         app.state.stats.generate_calls += len(rows) * (2 if body.variant == "both" else 1)
         return {"count": len(rows), "variant": body.variant, "rows": rows}
+
+    @app.post("/tokenize")
+    def tokenize_prompt(body: TokenizeBody) -> dict[str, Any]:
+        engine = _engine(app)
+        tokenizer = getattr(engine, "tokenize_prompt", None)
+        try:
+            if tokenizer is not None:
+                return tokenizer(body.prompt)
+            from kiln.tokenize_preview import preview_tokens
+
+            return preview_tokens(body.prompt, tokenizer=getattr(engine, "tokenizer", None))
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.post("/generate")
     def generate(body: GenerateBody, response: Response):

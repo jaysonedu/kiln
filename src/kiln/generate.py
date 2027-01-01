@@ -136,6 +136,11 @@ class Generator:
     def generate(self, request: GenerationRequest) -> str:
         return str(self.complete(request)["text"])
 
+    def tokenize_prompt(self, prompt: str) -> dict[str, Any]:
+        from kiln.tokenize_preview import preview_tokens
+
+        return preview_tokens(prompt, tokenizer=self.tokenizer)
+
     def complete(self, request: GenerationRequest) -> dict[str, Any]:
         hit_box: list[str] = []
         text = "".join(self.stream(request, hit_box=hit_box))
@@ -260,6 +265,11 @@ class StubGenerator:
 
     def generate(self, request: GenerationRequest) -> str:
         return str(self.complete(request)["text"])
+
+    def tokenize_prompt(self, prompt: str) -> dict[str, Any]:
+        from kiln.tokenize_preview import preview_tokens
+
+        return preview_tokens(prompt, tokenizer=None)
 
     def complete(self, request: GenerationRequest) -> dict[str, Any]:
         hit_box: list[str] = []

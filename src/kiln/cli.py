@@ -35,6 +35,7 @@ from kiln.paths import DEFAULT_INSTRUCTIONS, DEFAULT_STATS, DEFAULT_TRAIN, DEFAU
 from kiln.serve import create_app, load_generator
 from kiln.summary import build_run_summary
 from kiln.templates import list_templates, render_template
+from kiln.tokenize_preview import preview_tokens
 from kiln.train import train_lora
 
 
@@ -194,6 +195,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Disable default stop sequences.",
     )
+
+    tokenize = sub.add_parser("tokenize", help="Show how a prompt is tokenized before generation.")
+    tokenize.add_argument("--prompt", required=True)
+    tokenize.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+    tokenize.add_argument("--stub", action="store_true", help="Use whitespace tokens and skip the model tokenizer.")
     return parser
 
 
@@ -454,6 +460,21 @@ def main(argv: list[str] | None = None) -> int:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         json.dump({"count": report["count"], "wins": report["wins"], "output": str(args.output)}, sys.stdout, indent=2)
+        sys.stdout.write("\n")
+        return 0
+    if args.command == "tokenize":
+        try:
+            if args.stub:
+                report = preview_tokens(args.prompt, tokenizer=None)
+            else:
+                config = load_config(args.config)
+                from kiln.data import load_tokenizer
+
+                report = preview_tokens(args.prompt, tokenizer=load_tokenizer(config.model_name))
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        json.dump(report, sys.stdout, indent=2)
         sys.stdout.write("\n")
         return 0
     if args.command == "generate":
