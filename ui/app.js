@@ -43,6 +43,9 @@ const searchStatus = document.getElementById("search-status");
 const checkpointSelect = document.getElementById("checkpoint-id");
 const loadCheckpoint = document.getElementById("load-checkpoint");
 const checkpointStatus = document.getElementById("checkpoint-status");
+const adapterNote = document.getElementById("adapter-note");
+const saveNote = document.getElementById("save-note");
+let loadedAdapters = [];
 const suiteText = document.getElementById("suite-text");
 const saveSuite = document.getElementById("save-suite");
 const resetSuite = document.getElementById("reset-suite");
@@ -193,11 +196,12 @@ async function refreshInspect() {
     const trainBits = train.settings
       ? `rank ${settings.lora_rank} · alpha ${settings.lora_alpha} · lr ${settings.learning_rate} · steps ${settings.max_steps}`
       : "no train summary beside the active adapter";
+    const noteBits = adapter.note ? ` · note ${adapter.note}` : "";
     const evalBits = summary.eval
       ? `adapter loss ${evalSnap.adapter_val_loss} · delta ${evalSnap.delta_val_loss}`
       : "no eval snapshot";
     runSummaryText.textContent =
-      `${adapter.path || "no adapter"} · ${adapter.loaded ? "loaded" : "not loaded"} · ` +
+      `${adapter.path || "no adapter"} · ${adapter.loaded ? "loaded" : "not loaded"}${noteBits} · ` +
       `${data.count} examples · ${trainBits} · ${evalBits} · ` +
       `serve ${serve.status || "unknown"} · ${serve.generate_calls ?? 0} generate calls`;
   } catch (error) {
@@ -450,7 +454,9 @@ async function loadCheckpoints() {
     const response = await fetch("/checkpoints");
     const payload = await response.json();
     const adapters = payload.adapters || [];
+    loadedAdapters = adapters;
     if (!adapters.length) {
+      adapterNote.value = "";
       const option = document.createElement("option");
       option.value = "";
       option.textContent = "No saved adapters";
@@ -467,6 +473,7 @@ async function loadCheckpoints() {
     const activeDir = payload.active && payload.active.adapter_dir ? String(payload.active.adapter_dir) : "";
     const match = adapters.find((item) => activeDir.endsWith(item.id) || activeDir.endsWith(item.path));
     if (match) checkpointSelect.value = match.id;
+    showSelectedNote();
     checkpointStatus.textContent = payload.active && payload.active.adapter_loaded
       ? `Loaded ${payload.active.adapter_dir}.`
       : "Pick a saved adapter and load it.";
@@ -474,6 +481,45 @@ async function loadCheckpoints() {
     checkpointStatus.textContent = "Could not list saved adapters.";
   }
 }
+
+function showSelectedNote() {
+  const adapter = loadedAdapters.find((item) => item.id === checkpointSelect.value);
+  adapterNote.value = adapter && adapter.note ? adapter.note : "";
+}
+
+checkpointSelect.addEventListener("change", showSelectedNote);
+
+saveNote.addEventListener("click", async () => {
+  const adapterId = checkpointSelect.value;
+  if (!adapterId) {
+    checkpointStatus.textContent = "No saved adapter is selected.";
+    return;
+  }
+  saveNote.disabled = true;
+  try {
+    const response = await fetch("/checkpoints/note", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: adapterId, note: adapterNote.value }),
+    });
+    const payload = await response.json();
+    if (!response.ok) {
+      checkpointStatus.textContent = payload.detail || "Could not save the adapter note.";
+      return;
+    }
+    const adapter = loadedAdapters.find((item) => item.id === adapterId);
+    if (adapter) adapter.note = payload.note || "";
+    adapterNote.value = payload.note || "";
+    checkpointStatus.textContent = payload.note
+      ? `Saved note on ${adapterId}.`
+      : `Cleared the note on ${adapterId}.`;
+    refreshInspect();
+  } catch (error) {
+    checkpointStatus.textContent = "Could not save the adapter note.";
+  } finally {
+    saveNote.disabled = false;
+  }
+});
 
 loadCheckpoint.addEventListener("click", async () => {
   const adapterId = checkpointSelect.value;
@@ -494,6 +540,7 @@ loadCheckpoint.addEventListener("click", async () => {
       return;
     }
     checkpointStatus.textContent = `Loaded ${payload.id} for generate and eval.`;
+    if (payload.note !== undefined) adapterNote.value = payload.note || "";
     refreshHealth();
     refreshInspect();
   } catch (error) {

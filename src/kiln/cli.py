@@ -9,6 +9,7 @@ from pathlib import Path
 
 from kiln.batch import generate_batch, load_prompts, write_jsonl
 from kiln.checkpoints import list_adapters, resolve_adapter
+from kiln.notes import load_note, save_note
 from kiln.compare import compare_rows, load_batch_rows
 from kiln.config import DEFAULT_CONFIG, TrainConfig, load_config
 from kiln.data import prepare_dataset
@@ -65,6 +66,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     checkpoints = sub.add_parser("checkpoints", help="List saved LoRA adapters under checkpoints/.")
     checkpoints.add_argument("--root", type=Path, default=None, help="Directory to scan. Defaults to checkpoints/.")
+
+    notes = sub.add_parser("notes", help="Read or write a short note on a saved adapter.")
+    notes.add_argument("--adapter", required=True, help="Saved adapter id or checkpoints/ path.")
+    notes.add_argument("--text", default=None, help="Replacement note. Omit to print the current note.")
+    notes.add_argument("--root", type=Path, default=None, help="Directory that holds saved adapters.")
 
     summary = sub.add_parser("summary", help="Print data, train settings, last eval, and serve status for an adapter.")
     summary.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
@@ -226,6 +232,24 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "checkpoints":
         adapters = list_adapters(args.root)
         json.dump({"count": len(adapters), "adapters": adapters}, sys.stdout, indent=2)
+        sys.stdout.write("\n")
+        return 0
+    if args.command == "notes":
+        try:
+            path = resolve_adapter(args.adapter, args.root)
+        except (ValueError, FileNotFoundError) as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        if args.text is None:
+            json.dump({"id": args.adapter, "note": load_note(path)}, sys.stdout, indent=2)
+            sys.stdout.write("\n")
+            return 0
+        try:
+            note = save_note(path, args.text)
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        json.dump({"id": args.adapter, "note": note}, sys.stdout, indent=2)
         sys.stdout.write("\n")
         return 0
     if args.command == "summary":

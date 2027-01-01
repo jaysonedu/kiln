@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from kiln.notes import load_note
 from kiln.paths import CHECKPOINTS_DIR, REPO_ROOT
 from kiln.train import adapter_exists
 
@@ -33,6 +34,7 @@ def list_adapters(root: Path | None = None) -> list[dict[str, Any]]:
                 "path": _display_path(child),
                 "model_name": model_name,
                 "has_summary": summary_path.is_file(),
+                "note": load_note(child),
             }
         )
     return rows
