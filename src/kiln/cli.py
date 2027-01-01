@@ -41,6 +41,7 @@ from kiln.summary import build_run_summary
 from kiln.templates import list_templates, render_template
 from kiln.variables import fill_prompt, load_variables, save_variables
 from kiln.tokenize_preview import preview_tokens
+from kiln.task_data import TASK_DIR, describe_task, write_splits
 from kiln.train import train_lora
 
 
@@ -72,6 +73,10 @@ def build_parser() -> argparse.ArgumentParser:
     preview.add_argument("--val-ratio", type=float, default=0.2)
     preview.add_argument("--seed", type=int, default=17)
     preview.add_argument("--limit", type=int, default=DEFAULT_PREVIEW_LIMIT)
+
+    task = sub.add_parser("task", help="Describe the focused command-parsing task or rebuild its splits.")
+    task.add_argument("--build", action="store_true", help="Regenerate the train, dev, and test splits.")
+    task.add_argument("--root", type=Path, default=TASK_DIR)
 
     train = sub.add_parser("train", help="LoRA fine-tune the configured causal LM on CPU.")
     train.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
@@ -296,6 +301,15 @@ def main(argv: list[str] | None = None) -> int:
         json.dump(report, sys.stdout, indent=2)
         sys.stdout.write("\n")
         return 0
+    if args.command == "task":
+        try:
+            report = write_splits(args.root) if args.build else describe_task(args.root)
+        except (FileNotFoundError, ValueError) as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        json.dump(report, sys.stdout, indent=2)
+        sys.stdout.write("\n")
+        return 0 if report["leakage"]["ok"] else 1
     if args.command == "train":
         config = load_config(args.config)
         summary = train_lora(config)
