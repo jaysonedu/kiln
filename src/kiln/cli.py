@@ -14,6 +14,7 @@ from kiln.compare import compare_rows, load_batch_rows
 from kiln.config import DEFAULT_CONFIG, TrainConfig, load_config
 from kiln.data import prepare_dataset
 from kiln.evaluate import DEFAULT_METRICS, DEFAULT_SUITE_REPORT, evaluate_config, evaluate_suite
+from kiln.eval_cases import get_eval_case, list_eval_cases
 from kiln.prompts import load_suite, reset_suite, save_suite
 from kiln.export import load_metrics, write_export
 from kiln.generate import (
@@ -136,6 +137,9 @@ def build_parser() -> argparse.ArgumentParser:
     history.add_argument("--export", action="store_true", help="Export one saved generation by --id.")
     history.add_argument("--format", choices=("json", "md", "csv"), default="md")
     history.add_argument("--output", type=Path, default=None, help="Export destination. Defaults to artifacts/generation_export.")
+
+    cases = sub.add_parser("cases", help="List eval cases or open one prompt, expected text, and model output.")
+    cases.add_argument("--id", dest="case_id", default=None, help="Eval case id to open.")
 
     suite = sub.add_parser("suite", help="View or edit the eval prompt suite, then optionally run it.")
     suite.add_argument("--prompt", action="append", default=[], help="Replacement prompt. Repeat for each suite row.")
@@ -384,6 +388,22 @@ def main(argv: list[str] | None = None) -> int:
                 sys.stdout.write("\n")
             return 0
         json.dump({"query": args.query, "count": len(matches), "matches": matches}, sys.stdout, indent=2)
+        sys.stdout.write("\n")
+        return 0
+    if args.command == "cases":
+        try:
+            if args.case_id:
+                case = get_eval_case(args.case_id)
+                if case is None:
+                    print(f"unknown eval case: {args.case_id}", file=sys.stderr)
+                    return 1
+                json.dump(case, sys.stdout, indent=2)
+            else:
+                rows = list_eval_cases()
+                json.dump({"count": len(rows), "cases": rows}, sys.stdout, indent=2)
+        except FileNotFoundError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
         sys.stdout.write("\n")
         return 0
     if args.command == "suite":
