@@ -52,6 +52,18 @@ A short CPU LoRA run on distilgpt2 will not produce fluent tutoring. The report 
 
 Numbers in the README must come from a real run.
 
+## Focused task metrics
+
+`python -m kiln task-score` scores `{id, output}` JSONL predictions for the `home-commands` task. Only the first non-empty line counts, for every system.
+
+- `exact_match`: the line is well formed and all three fields are right. A 95% Wilson interval comes with it.
+- `valid_format`: each field appears once with an allowed value.
+- `field_accuracy` and `per_field`: share of correct fields, including partial answers.
+- `per_template`: exact match for each phrasing.
+- `paired_comparison` in `kiln.task_metrics` counts wins and losses between two systems and runs an exact McNemar test.
+
+Missing predictions count as wrong. Unknown or duplicate ids are errors.
+
 ## Serving
 
 FastAPI loads the tokenizer and either the base model or the base model plus adapter.
