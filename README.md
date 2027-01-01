@@ -138,6 +138,7 @@ python -m kiln export --format csv --output artifacts/eval_export.csv
 - `GET /history` lists saved workshop and CLI generations. `GET /history/{id}` reopens one firing with the stored prompt and chamber texts. `GET /history/{id}/export?format=json|md|csv` downloads that firing, including the prompt, decode settings, and chamber outputs. `GET /history/compare?left=&right=` compares two saved firings side by side, including prompt, decode settings, and output. `POST /history` saves a firing. `python -m kiln history` uses the same file. `--export --id` writes one saved generation.
 - `GET /summary` returns the active adapter run summary: dataset quality, train settings, last eval, and serve status.
 - `GET /train/log` returns the latest training log: train and eval loss rows from `loss_history.json`. `python -m kiln log` prints the same record.
+- `GET /task` describes the focused task, its splits, and the leakage check. `GET /task/results` returns the latest local `task-bench` run, or the recorded run when there is none.
 - `GET /dataset` returns tokenizer-free quality stats for the bundled instruction file.
 - `GET /dataset/preview` shows training examples and the train and eval split that `prepare` would write, before a run.
 - `GET /eval` returns the last local eval snapshot when `artifacts/eval_metrics.json` exists.
@@ -163,6 +164,33 @@ docker run --rm -p 8000:8000 -v ${PWD}/checkpoints:/app/checkpoints kiln
 ```
 
 Train on the host first if you want the adapter chamber to load `checkpoints/demo`.
+
+## Focused task
+
+`home-commands` is a narrow synthetic task with one correct answer per input: turn a command such as "Let the heater run at 50 percent in the living room." into `device=heater; room=lounge; level=50`. The [dataset](data/tasks/home-commands/CARD.md) has 480 train, 60 dev, and 120 test commands. Phrasings and answer combinations never cross splits.
+
+Measured with distilgpt2 on the 120 test commands:
+
+| System | Exact match | 95% interval | Field accuracy |
+| --- | ---: | ---: | ---: |
+| Copy nearest training answer (no model) | 0.0% | 0.0–3.1% | 65.6% |
+| Base model, zero-shot | 0.0% | 0.0–3.1% | 0.0% |
+| Base model, 8 retrieved examples | 25.8% | 18.8–34.3% | 68.6% |
+| LoRA, original recipe | 0.0% | 0.0–3.1% | 57.2% |
+| LoRA, original recipe + end token | 11.7% | 7.1–18.6% | 55.0% |
+| LoRA, improved recipe | 100% | 96.9–100% | 100% |
+
+The improved recipe (`configs/task-recipe.yaml`) sees the same 640 examples as the original and also trains in about 30 seconds on 4 CPU cores. It adds an end-of-answer token (`append_eos`), raises LoRA rank to 16, adapts more modules, and uses a higher learning rate with a cosine schedule (`lr_scheduler`). It scored 100% on all three seeds tried.
+
+For the command above, the few-shot baseline answered `device=speaker; room=lounge; level=45`, the original recipe answered `device=heater; room=heater; level=50; level=50; ...`, and the improved recipe answered correctly.
+
+This is an easy, saturated task that a hand-written parser could also solve, and the test set has only five phrasings. The result shows the pipeline learns a narrow format. It does not carry over to open-ended chat. Full protocol and caveats: [docs/results/home-commands.md](docs/results/home-commands.md).
+
+```bash
+python -m kiln task-bench --train   # about two minutes; writes artifacts/task_results.json
+```
+
+The workshop's focused task panel shows this table and steps through each test command. It prefers your local run over the recorded one. "Use as work order" loads a command with the benchmark's greedy decoding; load the `task-recipe` adapter to try it live. The default repetition penalty of 1.2 can corrupt these answers.
 
 ## Results
 
@@ -226,8 +254,8 @@ Details: [docs/design.md](docs/design.md).
 ```text
 kiln/
   configs/          training YAML
-  data/             original JSONL instructions
-  docs/             design notes, diagram, and workshop screenshot
+  data/             original JSONL instructions and the focused task
+  docs/             design notes, diagram, task results, and workshop screenshot
   src/kiln/         package and CLI
   tests/            unit and smoke tests
   ui/               workshop front end
