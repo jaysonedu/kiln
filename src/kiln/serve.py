@@ -30,6 +30,7 @@ from kiln.compare_generations import compare_generations
 from kiln.decode_presets import delete_preset, get_preset, load_presets, save_preset
 from kiln.data import load_jsonl
 from kiln.evaluate import DEFAULT_METRICS, DEFAULT_SUITE_REPORT, evaluate_suite
+from kiln.eval_cases import get_eval_case, list_eval_cases
 from kiln.export import load_metrics, render_export
 from kiln.firings import get_firing, load_firings, record_firing
 from kiln.generation_export import export_generation
@@ -449,6 +450,32 @@ def create_app(generator: Any | None = None, checkpoints_root: Path | None = Non
             "prompts": metrics.get("prompts"),
             "count": len(metrics.get("generations") or []),
         }
+
+    @app.get("/eval/cases")
+    def eval_cases() -> dict[str, Any]:
+        try:
+            cases = list_eval_cases()
+        except FileNotFoundError as exc:
+            raise HTTPException(
+                status_code=404,
+                detail="No eval metrics yet. Run python -m kiln evaluate first.",
+            ) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {"count": len(cases), "cases": cases}
+
+    @app.get("/eval/cases/{case_id}")
+    def eval_case_detail(case_id: str) -> dict[str, Any]:
+        try:
+            case = get_eval_case(case_id)
+        except FileNotFoundError as exc:
+            raise HTTPException(
+                status_code=404,
+                detail="No eval metrics yet. Run python -m kiln evaluate first.",
+            ) from exc
+        if case is None:
+            raise HTTPException(status_code=404, detail=f"unknown eval case: {case_id}")
+        return case
 
     @app.get("/eval/export")
     def eval_export(format: Literal["json", "md", "csv"] = Query(default="json")) -> Response:

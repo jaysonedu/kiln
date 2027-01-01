@@ -39,6 +39,9 @@ const datasetSplit = document.getElementById("dataset-split");
 const trainPreview = document.getElementById("train-preview");
 const evalPreview = document.getElementById("eval-preview");
 const evalSummary = document.getElementById("eval-summary");
+const evalCaseList = document.getElementById("eval-case-list");
+const evalCaseStatus = document.getElementById("eval-case-status");
+const evalCaseDetail = document.getElementById("eval-case-detail");
 const serveSummary = document.getElementById("serve-summary");
 const serveLog = document.getElementById("serve-log");
 const historyList = document.getElementById("history-list");
@@ -257,6 +260,7 @@ async function refreshInspect() {
     trainPreview.replaceChildren();
     evalPreview.replaceChildren();
   }
+  await loadEvalCases();
   try {
     const evalResponse = await fetch("/eval");
     if (!evalResponse.ok) {
@@ -336,6 +340,76 @@ function applyDecodeSettings(settings) {
   stopBlank.checked = stops.includes("\n\n");
   const custom = stops.filter((item) => item !== "### Instruction:" && item !== "\n\n");
   stopCustom.value = custom.map((item) => item.replaceAll("\n", "\\n")).join(", ");
+}
+
+function formatEvalCase(item) {
+  return [
+    `id ${item.id}`,
+    `source: ${item.source || "eval"}`,
+    "",
+    "Prompt:",
+    item.prompt || "(empty)",
+    "",
+    "Expected:",
+    item.expected || "(no gold answer)",
+    "",
+    "Base:",
+    item.base || "(empty)",
+    "",
+    "Adapter:",
+    item.adapter || "(empty)",
+  ].join("\n");
+}
+
+async function openEvalCase(caseId) {
+  try {
+    const response = await fetch(`/eval/cases/${encodeURIComponent(caseId)}`);
+    const payload = await response.json();
+    if (!response.ok) {
+      evalCaseStatus.textContent = payload.detail || "Could not open that eval case.";
+      return;
+    }
+    evalCaseDetail.textContent = formatEvalCase(payload);
+    evalCaseStatus.textContent = `Opened eval case ${payload.id}.`;
+  } catch (error) {
+    evalCaseStatus.textContent = "Could not open that eval case.";
+  }
+}
+
+async function loadEvalCases() {
+  try {
+    const response = await fetch("/eval/cases");
+    if (!response.ok) {
+      evalCaseList.replaceChildren();
+      const empty = document.createElement("li");
+      empty.textContent = "No eval cases yet. Run eval to fill this list.";
+      evalCaseList.appendChild(empty);
+      evalCaseDetail.textContent = "Open a case to see the prompt, expected text, and model output.";
+      evalCaseStatus.textContent = "Open one eval case to see the prompt, expected text, and model output.";
+      return;
+    }
+    const payload = await response.json();
+    const cases = payload.cases || [];
+    evalCaseList.replaceChildren();
+    if (!cases.length) {
+      const empty = document.createElement("li");
+      empty.textContent = "No eval cases in the last snapshot.";
+      evalCaseList.appendChild(empty);
+      return;
+    }
+    cases.forEach((item) => {
+      const row = document.createElement("li");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = `${item.id} · ${item.prompt}`;
+      button.addEventListener("click", () => openEvalCase(item.id));
+      row.appendChild(button);
+      evalCaseList.appendChild(row);
+    });
+    evalCaseStatus.textContent = `${cases.length} eval case${cases.length === 1 ? "" : "s"}. Click one to open the prompt, expected text, and model output.`;
+  } catch (error) {
+    evalCaseStatus.textContent = "Could not load eval cases.";
+  }
 }
 
 function renderDatasetPreview(target, examples) {
