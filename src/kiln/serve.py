@@ -32,6 +32,7 @@ from kiln.data import load_jsonl
 from kiln.evaluate import DEFAULT_METRICS, DEFAULT_SUITE_REPORT, evaluate_suite
 from kiln.export import load_metrics, render_export
 from kiln.firings import get_firing, load_firings, record_firing
+from kiln.generation_export import export_generation
 from kiln.inspect import inspect_examples
 from kiln.preview import DEFAULT_PREVIEW_LIMIT, preview_dataset
 from kiln.paths import CHECKPOINTS_DIR, DEFAULT_INSTRUCTIONS, REPO_ROOT
@@ -320,6 +321,25 @@ def create_app(generator: Any | None = None, checkpoints_root: Path | None = Non
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=f"unknown firing: {exc.args[0]}") from exc
+
+    @app.get("/history/{firing_id}/export")
+    def history_export(
+        firing_id: str,
+        format: Literal["json", "md", "csv"] = Query(default="json"),
+    ) -> Response:
+        try:
+            payload = export_generation(firing_id, format)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=f"unknown firing: {exc.args[0]}") from exc
+        media = {"json": "application/json", "md": "text/markdown", "csv": "text/csv"}[format]
+        filename = f"kiln-generation-{firing_id}.{format}"
+        return Response(
+            content=payload["body"],
+            media_type=media,
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
 
     @app.get("/history/{firing_id}")
     def history_item(firing_id: str) -> dict[str, Any]:
