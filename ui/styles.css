@@ -696,3 +696,150 @@ footer {
     grid-template-columns: 1fr;
   }
 }
+
+.task {
+  margin: 0 0 12px;
+  padding: 14px 16px;
+  background: var(--iron);
+  border: 1px solid #3b2d24;
+}
+
+.task h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.task p,
+.task table,
+.task-controls,
+#task-case {
+  margin: 0 0 8px;
+  color: var(--ash);
+  font: 13px/1.45 Consolas, "Courier New", monospace;
+}
+
+.task p:empty {
+  display: none;
+}
+
+.task-scroll {
+  overflow-x: auto;
+}
+
+.task table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.task th,
+.task td {
+  padding: 4px 8px;
+  border-bottom: 1px solid #3b2d24;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.task th:first-child,
+.task td:first-child {
+  text-align: left;
+}
+
+.task tr.target td {
+  color: var(--paper);
+  font-weight: bold;
+}
+
+.task-bar {
+  display: inline-block;
+  width: 80px;
+  height: 8px;
+  margin-right: 8px;
+  background: #3b2d24;
+}
+
+.task-bar span {
+  display: block;
+  height: 100%;
+  background: var(--ember);
+}
+
+.task-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.task-controls select {
+  padding: 6px;
+  border: 1px solid #4a372c;
+  background: #16110e;
+  color: var(--paper);
+  font: inherit;
+}
+
+#task-case {
+  padding: 10px 12px;
+  border: 1px solid #3b2d24;
+  background: #1b1511;
+}
+
+#task-case .task-command {
+  color: var(--paper);
+  font: 17px/1.4 Georgia, serif;
+}
+
+#task-case dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+  margin: 0;
+}
+
+#task-case dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+#task-case .hit {
+  color: #a9c98a;
+}
+
+#task-case .miss {
+  color: #e89a78;
+}
+
+.task .task-caveat {
+  margin: 0;
+  font-size: 12px;
+}
+
+@media (max-width: 640px) {
+  #task-case dl {
+    grid-template-columns: 1fr;
+  }
+}
+.task button:disabled { opacity: 0.4; cursor: default; }
+.task-controls button {
+  background: transparent;
+  color: var(--ash);
+  border: 1px solid #4a372c;
+  padding: 6px 10px;
+  font: 12px/1 Consolas, "Courier New", monospace;
+}
+
+.task-controls select {
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .task th:first-child,
+  .task td:first-child {
+    white-space: normal;
+  }
+  .task-bar {
+    display: none;
+  }
+}

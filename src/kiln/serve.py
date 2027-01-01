@@ -42,6 +42,8 @@ from kiln.recent import remember_prompt
 from kiln.run_log import latest_run_log
 from kiln.search import search_prompts
 from kiln.summary import build_run_summary
+from kiln.task_data import describe_task
+from kiln.task_results import load_task_results
 from kiln.templates import list_templates, render_template
 from kiln.variables import detect_slots, fill_prompt, load_variables, save_variables
 
@@ -428,6 +430,22 @@ def create_app(generator: Any | None = None, checkpoints_root: Path | None = Non
             return latest_run_log(adapter_dir=adapter_dir, checkpoints_root=app.state.checkpoints_root)
         except FileNotFoundError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.get("/task")
+    def task() -> dict[str, Any]:
+        try:
+            return describe_task()
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.get("/task/results")
+    def task_results() -> dict[str, Any]:
+        try:
+            return load_task_results()
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
 
     @app.get("/summary")
     def run_summary() -> dict[str, Any]:

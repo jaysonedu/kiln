@@ -25,6 +25,38 @@
         <p id="run-summary-text">Loading the active adapter summary…</p>
       </section>
 
+      <section class="task" id="task" aria-label="Focused task benchmark">
+        <h2 id="task-title">Focused task</h2>
+        <p id="task-status">Loading the focused task…</p>
+        <p id="task-splits"></p>
+        <p id="task-results-status"></p>
+        <div id="task-results" hidden>
+          <div class="task-scroll">
+            <table>
+              <thead>
+                <tr><th>System</th><th>Exact match</th><th>95% interval</th><th>Valid format</th><th>Field accuracy</th></tr>
+              </thead>
+              <tbody id="task-rows"></tbody>
+            </table>
+          </div>
+          <p id="task-comparison"></p>
+          <div class="task-controls">
+            <label for="task-filter">Show</label>
+            <select id="task-filter">
+              <option value="all">All commands</option>
+              <option value="wins">Only improved recipe correct</option>
+              <option value="misses">Improved recipe wrong</option>
+            </select>
+            <button type="button" id="task-prev">Previous</button>
+            <span id="task-position" aria-live="polite"></span>
+            <button type="button" id="task-next">Next</button>
+            <button type="button" id="task-use" title="Loads the command with the benchmark decode settings. Load the task-recipe adapter to reproduce it.">Use as work order</button>
+          </div>
+          <div id="task-case"></div>
+          <p id="task-caveat" class="task-caveat"></p>
+        </div>
+      </section>
+
       <section class="run-log" id="run-log" aria-label="Latest training log">
         <h2>Training log</h2>
         <p id="run-log-status">Loading the latest training log…</p>
@@ -281,5 +313,6 @@
       <p>Jason Q. Qin · jaysonedu · MIT</p>
     </footer>
     <script src="/ui/app.js"></script>
+    <script src="/ui/task.js"></script>
   </body>
 </html>
