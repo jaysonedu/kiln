@@ -47,11 +47,11 @@ def test_suite_cli_edits_and_runs_with_stub(tmp_path: Path, monkeypatch, capsys)
     report_path = tmp_path / "eval_report.md"
     monkeypatch.setattr(prompts, "DEFAULT_SUITE", suite_path)
     monkeypatch.setattr(evaluate, "DEFAULT_METRICS", metrics_path)
-    monkeypatch.setattr(evaluate, "DEFAULT_REPORT", report_path)
+    monkeypatch.setattr(evaluate, "DEFAULT_SUITE_REPORT", report_path)
     from kiln import cli
 
     monkeypatch.setattr(cli, "DEFAULT_METRICS", metrics_path)
-    monkeypatch.setattr(cli, "DEFAULT_REPORT", report_path)
+    monkeypatch.setattr(cli, "DEFAULT_SUITE_REPORT", report_path)
     monkeypatch.setattr(cli, "load_suite", lambda: load_suite(suite_path))
     monkeypatch.setattr(cli, "save_suite", lambda items: save_suite(items, suite_path))
     monkeypatch.setattr(cli, "reset_suite", lambda: reset_suite(suite_path))
@@ -93,9 +93,9 @@ def test_suite_endpoints_edit_and_run(tmp_path: Path, monkeypatch) -> None:
     report_path = tmp_path / "eval_report.md"
     monkeypatch.setattr(prompts, "DEFAULT_SUITE", suite_path)
     monkeypatch.setattr(evaluate, "DEFAULT_METRICS", metrics_path)
-    monkeypatch.setattr(evaluate, "DEFAULT_REPORT", report_path)
+    monkeypatch.setattr(evaluate, "DEFAULT_SUITE_REPORT", report_path)
     monkeypatch.setattr(serve, "DEFAULT_METRICS", metrics_path)
-    monkeypatch.setattr(serve, "DEFAULT_REPORT", report_path)
+    monkeypatch.setattr(serve, "DEFAULT_SUITE_REPORT", report_path)
     monkeypatch.setattr(serve, "load_suite", lambda: load_suite(suite_path))
     monkeypatch.setattr(serve, "save_suite", lambda items: save_suite(items, suite_path))
     monkeypatch.setattr(serve, "reset_suite", lambda: reset_suite(suite_path))

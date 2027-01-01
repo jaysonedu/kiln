@@ -218,9 +218,10 @@ async function refreshInspect() {
       evalSummary.textContent = "No local eval metrics yet. Run evaluate to fill this panel.";
     } else {
       const payload = await evalResponse.json();
+      const loss = (value) => (value === null || value === undefined ? "n/a" : value);
       evalSummary.textContent =
-        `${payload.model_name || "model"} · base loss ${payload.base_val_loss} · ` +
-        `adapter loss ${payload.adapter_val_loss} · delta ${payload.delta_val_loss}`;
+        `${payload.model_name || "model"} · base loss ${loss(payload.base_val_loss)} · ` +
+        `adapter loss ${loss(payload.adapter_val_loss)} · delta ${loss(payload.delta_val_loss)}`;
     }
   } catch (error) {
     evalSummary.textContent = "Eval snapshot unavailable.";

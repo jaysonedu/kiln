@@ -22,6 +22,7 @@ from kiln.prompts import load_suite
 from kiln.train import InstructionDataset, adapter_exists, ensure_splits, pad_batch
 
 DEFAULT_REPORT = ARTIFACTS_DIR / "eval_report.md"
+DEFAULT_SUITE_REPORT = ARTIFACTS_DIR / "eval_suite_report.md"
 DEFAULT_METRICS = ARTIFACTS_DIR / "eval_metrics.json"
 
 
@@ -177,7 +178,7 @@ def evaluate_config(
 def evaluate_suite(
     generator: Any,
     prompts: list[str] | None = None,
-    report_path: Path = DEFAULT_REPORT,
+    report_path: Path = DEFAULT_SUITE_REPORT,
     metrics_path: Path = DEFAULT_METRICS,
     max_new_tokens: int = 48,
     temperature: float = 0.0,

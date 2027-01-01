@@ -26,7 +26,7 @@ from kiln.generate import (
 from kiln.batch import MAX_BATCH, generate_batch
 from kiln.compare import compare_prompts
 from kiln.data import load_jsonl
-from kiln.evaluate import DEFAULT_METRICS, DEFAULT_REPORT, evaluate_suite
+from kiln.evaluate import DEFAULT_METRICS, DEFAULT_SUITE_REPORT, evaluate_suite
 from kiln.export import load_metrics, render_export
 from kiln.firings import get_firing, load_firings, record_firing
 from kiln.inspect import inspect_examples
@@ -312,7 +312,7 @@ def create_app(generator: Any | None = None, checkpoints_root: Path | None = Non
             metrics = evaluate_suite(
                 engine,
                 load_suite(),
-                report_path=DEFAULT_REPORT,
+                report_path=DEFAULT_SUITE_REPORT,
                 metrics_path=DEFAULT_METRICS,
             )
         except (RuntimeError, ValueError) as exc:

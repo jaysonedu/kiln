@@ -60,7 +60,7 @@ FastAPI loads the tokenizer and either the base model or the base model plus ada
 - `GET /checkpoints` lists saved adapters under `checkpoints/`. `POST /checkpoints/load` switches the running generator to one listed adapter. CLI `generate`, `evaluate`, `serve`, `batch`, and `runs` accept `--adapter` with an id or `checkpoints/` path.
 - `GET /ready` returns 200 when a generator is loaded and 503 otherwise.
 - `GET /metrics` returns in-process counters: request count, error count, generate and stream calls, last latency, and last request id.
-- `GET /prompts` returns the current eval suite. `PUT /prompts` saves edits. `POST /prompts/reset` restores the bundled defaults. `POST /eval/run` generates the current suite on both chambers and writes `artifacts/eval_metrics.json`.
+- `GET /prompts` returns the current eval suite. `PUT /prompts` saves edits. `POST /prompts/reset` restores the bundled defaults. `POST /eval/run` generates the current suite on both chambers and writes `artifacts/eval_metrics.json` plus `artifacts/eval_suite_report.md`. The documented `artifacts/eval_report.md` stays the last full `evaluate` run.
 - `GET /templates` lists prompt templates. `POST /templates/render` requires every template field and returns the rendered instruction.
 - `GET /search` searches saved templates and recent prompts. `POST /generate` records the prompt in `artifacts/recent_prompts.json`. `python -m kiln search` uses the same catalog.
 - `GET /history` lists saved generations. `POST /history` stores a workshop firing with the prompt, view, chamber texts, and decode settings. `GET /history/{id}` reopens that record. CLI generate also writes a firing. `python -m kiln history` lists the file, and `--id` prints one record.

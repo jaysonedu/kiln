@@ -12,7 +12,7 @@ from kiln.checkpoints import list_adapters, resolve_adapter
 from kiln.compare import compare_rows, load_batch_rows
 from kiln.config import DEFAULT_CONFIG, TrainConfig, load_config
 from kiln.data import prepare_dataset
-from kiln.evaluate import DEFAULT_METRICS, DEFAULT_REPORT, evaluate_config, evaluate_suite
+from kiln.evaluate import DEFAULT_METRICS, DEFAULT_SUITE_REPORT, evaluate_config, evaluate_suite
 from kiln.prompts import load_suite, reset_suite, save_suite
 from kiln.export import load_metrics, write_export
 from kiln.generate import (
@@ -328,7 +328,7 @@ def main(argv: list[str] | None = None) -> int:
                 config = load_config(args.config)
                 adapter = _adapter_path(config, args.adapter)
                 generator = Generator(model_name=config.model_name, adapter_dir=adapter)
-            metrics = evaluate_suite(generator, prompts, report_path=DEFAULT_REPORT, metrics_path=DEFAULT_METRICS)
+            metrics = evaluate_suite(generator, prompts, report_path=DEFAULT_SUITE_REPORT, metrics_path=DEFAULT_METRICS)
             payload["eval"] = {
                 "count": len(metrics.get("generations") or []),
                 "base_text_metrics": metrics.get("base_text_metrics"),
