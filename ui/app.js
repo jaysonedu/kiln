@@ -80,6 +80,11 @@ const saveSuite = document.getElementById("save-suite");
 const resetSuite = document.getElementById("reset-suite");
 const runEval = document.getElementById("run-eval");
 const suiteStatus = document.getElementById("suite-status");
+const variableFields = document.getElementById("variable-fields");
+const variableStatus = document.getElementById("variable-status");
+const fillVariables = document.getElementById("fill-variables");
+const saveVariablesBtn = document.getElementById("save-variables");
+let savedVariables = {};
 const fireBatch = document.getElementById("fire-batch");
 const batchStatus = document.getElementById("batch-status");
 const batchList = document.getElementById("batch-list");
@@ -691,6 +696,109 @@ function renderPresets(prompts) {
   });
 }
 
+function detectSlots(prompt) {
+  const slots = [];
+  const pattern = /\{([a-z][a-z0-9_]*)\}/g;
+  let match = pattern.exec(prompt);
+  while (match) {
+    if (!slots.includes(match[1])) slots.push(match[1]);
+    match = pattern.exec(prompt);
+  }
+  return slots;
+}
+
+function currentVariableValues() {
+  const values = {};
+  variableFields.querySelectorAll("input").forEach((input) => {
+    values[input.name] = input.value;
+  });
+  return values;
+}
+
+function renderVariableFields() {
+  const slots = detectSlots(promptEl.value);
+  const previous = currentVariableValues();
+  variableFields.replaceChildren();
+  if (!slots.length) {
+    variableStatus.textContent = "Use {named} slots in the work order, fill them, and reuse those values.";
+    return;
+  }
+  slots.forEach((slot) => {
+    const input = document.createElement("input");
+    input.type = "text";
+    input.name = slot;
+    input.placeholder = slot;
+    input.setAttribute("aria-label", slot);
+    input.value = previous[slot] || savedVariables[slot] || "";
+    variableFields.appendChild(input);
+  });
+  variableStatus.textContent = `Named slots: ${slots.join(", ")}. Fill them before firing, then reuse the values.`;
+}
+
+async function loadVariables() {
+  try {
+    const response = await fetch("/variables");
+    const payload = await response.json();
+    savedVariables = payload.values || {};
+    renderVariableFields();
+  } catch (error) {
+    variableStatus.textContent = "Could not load saved prompt variables.";
+  }
+}
+
+async function fillPromptVariables() {
+  const values = currentVariableValues();
+  try {
+    const response = await fetch("/variables/fill", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt: promptEl.value, values }),
+    });
+    const payload = await response.json();
+    if (!response.ok) {
+      variableStatus.textContent = payload.detail || "Could not fill the named slots.";
+      return false;
+    }
+    promptEl.value = payload.filled;
+    savedVariables = payload.saved || savedVariables;
+    renderVariableFields();
+    variableStatus.textContent = payload.slots && payload.slots.length
+      ? `Filled ${payload.slots.join(", ")}.`
+      : "No named slots in this prompt.";
+    return true;
+  } catch (error) {
+    variableStatus.textContent = "Could not fill the named slots.";
+    return false;
+  }
+}
+
+promptEl.addEventListener("input", renderVariableFields);
+fillVariables.addEventListener("click", () => {
+  fillPromptVariables();
+});
+saveVariablesBtn.addEventListener("click", async () => {
+  const values = { ...savedVariables, ...currentVariableValues() };
+  saveVariablesBtn.disabled = true;
+  try {
+    const response = await fetch("/variables", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ values }),
+    });
+    const payload = await response.json();
+    if (!response.ok) {
+      variableStatus.textContent = payload.detail || "Could not save prompt variables.";
+      return;
+    }
+    savedVariables = payload.values || {};
+    variableStatus.textContent = `Saved ${payload.count} prompt variable${payload.count === 1 ? "" : "s"} for reuse.`;
+  } catch (error) {
+    variableStatus.textContent = "Could not save prompt variables.";
+  } finally {
+    saveVariablesBtn.disabled = false;
+  }
+});
+
 function selectedTemplate() {
   return loadedTemplates.find((item) => item.id === templateSelect.value) || null;
 }
@@ -1244,6 +1352,10 @@ previewTokens.addEventListener("click", async () => {
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (detectSlots(promptEl.value).length) {
+    const filled = await fillPromptVariables();
+    if (!filled) return;
+  }
   const prompt = promptEl.value.trim();
   const view = selectedView();
   const settings = currentDecodeSettings();
@@ -1297,3 +1409,4 @@ loadCheckpoints();
 runPromptSearch();
 loadHistory();
 loadDecodePresets();
+loadVariables();

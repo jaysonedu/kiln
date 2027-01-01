@@ -38,6 +38,7 @@ from kiln.paths import DEFAULT_INSTRUCTIONS, DEFAULT_STATS, DEFAULT_TRAIN, DEFAU
 from kiln.serve import create_app, load_generator
 from kiln.summary import build_run_summary
 from kiln.templates import list_templates, render_template
+from kiln.variables import fill_prompt, load_variables, save_variables
 from kiln.tokenize_preview import preview_tokens
 from kiln.train import train_lora
 
@@ -115,6 +116,17 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
     serve.add_argument("--stub", action="store_true", help="Serve a deterministic stub generator.")
+
+    variables = sub.add_parser("variables", help="Save named prompt slots or fill them before generation.")
+    variables.add_argument("--prompt", default=None, help="Prompt with {named} slots to fill.")
+    variables.add_argument(
+        "--set",
+        dest="assignments",
+        action="append",
+        default=[],
+        metavar="NAME=VALUE",
+        help="Variable value. Repeat for each named slot.",
+    )
 
     templates = sub.add_parser("templates", help="List prompt templates or render one into an instruction.")
     templates.add_argument("--id", dest="template_id", default=None, help="Template id to render.")
@@ -358,6 +370,28 @@ def main(argv: list[str] | None = None) -> int:
             adapter = _adapter_path(config, args.adapter)
             app = create_app(load_generator(config.model_name, adapter))
         uvicorn.run(app, host=args.host, port=args.port)
+        return 0
+    if args.command == "variables":
+        values: dict[str, str] = {}
+        for item in args.assignments:
+            if "=" not in item:
+                print(f"variable must look like NAME=VALUE, got {item}", file=sys.stderr)
+                return 1
+            name, value = item.split("=", 1)
+            values[name] = value
+        try:
+            if values:
+                save_variables({**load_variables(), **values})
+            if args.prompt:
+                report = fill_prompt(args.prompt, values or None)
+            else:
+                saved = load_variables()
+                report = {"values": saved, "count": len(saved)}
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        json.dump(report, sys.stdout, indent=2)
+        sys.stdout.write("\n")
         return 0
     if args.command == "templates":
         if not args.template_id:
