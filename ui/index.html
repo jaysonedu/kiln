@@ -53,6 +53,13 @@
           <button type="button" id="load-checkpoint">Load adapter</button>
           <p id="checkpoint-status" class="decode-used">List saved adapters and load one for generate and eval.</p>
         </div>
+        <div class="prompt-search">
+          <label for="prompt-query">Search templates and recent prompts</label>
+          <input id="prompt-query" type="search" placeholder="hash map, LoRA, explain…" />
+          <button type="button" id="run-search">Search</button>
+          <ol id="search-results"></ol>
+          <p id="search-status" class="decode-used">Search saved templates and recent prompts, then load a match.</p>
+        </div>
         <div class="templates">
           <label for="template-id">Prompt template</label>
           <select id="template-id"></select>

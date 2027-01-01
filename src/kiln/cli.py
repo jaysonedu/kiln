@@ -24,6 +24,8 @@ from kiln.generate import (
 )
 from kiln.history import load_run
 from kiln.inspect import DEFAULT_QUALITY, inspect_dataset
+from kiln.recent import remember_prompt
+from kiln.search import search_prompts
 from kiln.paths import DEFAULT_INSTRUCTIONS, DEFAULT_STATS, DEFAULT_TRAIN, DEFAULT_VAL
 from kiln.serve import create_app, load_generator
 from kiln.summary import build_run_summary
@@ -101,6 +103,10 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="NAME=VALUE",
         help="Template field. Repeat for each required field.",
     )
+
+    search = sub.add_parser("search", help="Search saved templates and recent prompts.")
+    search.add_argument("--query", default="", help="Case-insensitive substring. Empty lists the catalog.")
+    search.add_argument("--load", action="store_true", help="Print only the first matching prompt.")
 
     batch = sub.add_parser("batch", help="Generate completions for a prompt file and write JSONL.")
     batch.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
@@ -277,6 +283,19 @@ def main(argv: list[str] | None = None) -> int:
         json.dump({"id": args.template_id, "prompt": prompt}, sys.stdout, indent=2)
         sys.stdout.write("\n")
         return 0
+    if args.command == "search":
+        matches = search_prompts(args.query)
+        if args.load:
+            if not matches:
+                print("no matching prompt", file=sys.stderr)
+                return 1
+            sys.stdout.write(str(matches[0]["prompt"]))
+            if not str(matches[0]["prompt"]).endswith("\n"):
+                sys.stdout.write("\n")
+            return 0
+        json.dump({"query": args.query, "count": len(matches), "matches": matches}, sys.stdout, indent=2)
+        sys.stdout.write("\n")
+        return 0
     if args.command == "batch":
         prompts = load_prompts(args.input)
         if args.stub:
@@ -336,6 +355,7 @@ def main(argv: list[str] | None = None) -> int:
                 min_tokens=args.min_tokens,
             )
         )
+        remember_prompt(args.prompt)
         text = str(result["text"])
         sys.stdout.write(text)
         if not text.endswith("\n"):

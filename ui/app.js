@@ -36,6 +36,10 @@ const templateFields = document.getElementById("template-fields");
 const applyTemplate = document.getElementById("apply-template");
 const templateStatus = document.getElementById("template-status");
 let loadedTemplates = [];
+const promptQuery = document.getElementById("prompt-query");
+const runSearch = document.getElementById("run-search");
+const searchResults = document.getElementById("search-results");
+const searchStatus = document.getElementById("search-status");
 const checkpointSelect = document.getElementById("checkpoint-id");
 const loadCheckpoint = document.getElementById("load-checkpoint");
 const checkpointStatus = document.getElementById("checkpoint-status");
@@ -272,6 +276,49 @@ function renderTemplateFields() {
     templateFields.appendChild(input);
   });
 }
+
+function renderSearchMatches(matches) {
+  searchResults.replaceChildren();
+  matches.forEach((item) => {
+    const row = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = `${item.kind} · ${item.title} · ${item.prompt}`;
+    button.addEventListener("click", () => {
+      promptEl.value = item.prompt;
+      searchStatus.textContent = `Loaded ${item.kind} match.`;
+      promptEl.focus();
+    });
+    row.appendChild(button);
+    searchResults.appendChild(row);
+  });
+}
+
+async function runPromptSearch() {
+  const query = promptQuery.value.trim();
+  try {
+    const response = await fetch(`/search?q=${encodeURIComponent(query)}`);
+    const payload = await response.json();
+    if (!response.ok) {
+      searchStatus.textContent = payload.detail || "Search failed.";
+      return;
+    }
+    renderSearchMatches(payload.matches || []);
+    searchStatus.textContent = payload.count
+      ? `${payload.count} match${payload.count === 1 ? "" : "es"}. Click one to load it.`
+      : "No templates or recent prompts matched.";
+  } catch (error) {
+    searchStatus.textContent = "Search failed.";
+  }
+}
+
+runSearch.addEventListener("click", runPromptSearch);
+promptQuery.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    runPromptSearch();
+  }
+});
 
 async function loadCheckpoints() {
   checkpointSelect.replaceChildren();
@@ -589,3 +636,4 @@ refreshInspect();
 loadPresets();
 loadTemplates();
 loadCheckpoints();
+runPromptSearch();
