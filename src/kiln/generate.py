@@ -25,18 +25,24 @@ def normalize_stop(stop: Sequence[str] | None) -> tuple[str, ...]:
     return tuple(item for item in stop if item)
 
 
-def cut_at_stop(text: str, stops: Sequence[str]) -> tuple[str, bool]:
-    """Return text before the earliest stop sequence, and whether a stop hit."""
+def match_stop(text: str, stops: Sequence[str]) -> tuple[str, str | None]:
+    """Return text before the earliest stop sequence, and the sequence that hit."""
     cut = len(text)
-    hit = False
+    hit: str | None = None
     for stop in stops:
         if not stop:
             continue
         index = text.find(stop)
         if index != -1 and index < cut:
             cut = index
-            hit = True
+            hit = stop
     return text[:cut], hit
+
+
+def cut_at_stop(text: str, stops: Sequence[str]) -> tuple[str, bool]:
+    """Return text before the earliest stop sequence, and whether a stop hit."""
+    trimmed, hit = match_stop(text, stops)
+    return trimmed, hit is not None
 
 
 def holdback_len(text: str, stops: Sequence[str]) -> int:
@@ -128,10 +134,18 @@ class Generator:
         return self.health()
 
     def generate(self, request: GenerationRequest) -> str:
-        pieces = list(self.stream(request))
-        return "".join(pieces)
+        return str(self.complete(request)["text"])
 
-    def stream(self, request: GenerationRequest) -> Iterator[str]:
+    def complete(self, request: GenerationRequest) -> dict[str, Any]:
+        hit_box: list[str] = []
+        text = "".join(self.stream(request, hit_box=hit_box))
+        return {
+            "text": text,
+            "stopped": bool(hit_box),
+            "stop_hit": hit_box[0] if hit_box else None,
+        }
+
+    def stream(self, request: GenerationRequest, hit_box: list[str] | None = None) -> Iterator[str]:
         from transformers import TextIteratorStreamer
 
         prompt = _normalize_prompt(request.prompt)
@@ -176,7 +190,7 @@ class Generator:
 
         thread = Thread(target=_run, daemon=True)
         thread.start()
-        yield from _stream_with_stops(streamer, request.stop)
+        yield from _stream_with_stops(streamer, request.stop, hit_box)
         thread.join()
 
 
@@ -195,7 +209,11 @@ def _normalize_prompt(prompt: str) -> str:
     return format_prompt(text)
 
 
-def _stream_with_stops(pieces: Iterator[str], stops: Sequence[str]) -> Iterator[str]:
+def _stream_with_stops(
+    pieces: Iterator[str],
+    stops: Sequence[str],
+    hit_box: list[str] | None = None,
+) -> Iterator[str]:
     if not stops:
         yield from pieces
         return
@@ -203,14 +221,16 @@ def _stream_with_stops(pieces: Iterator[str], stops: Sequence[str]) -> Iterator[
     assembled = ""
     for piece in pieces:
         assembled += piece
-        cut, hit = cut_at_stop(assembled, stops)
+        cut, hit = match_stop(assembled, stops)
         visible = cut if hit else cut[: max(0, len(cut) - holdback_len(cut, stops))]
         if len(visible) > emitted:
             yield visible[emitted:]
             emitted = len(visible)
         if hit:
+            if hit_box is not None:
+                hit_box.append(hit)
             return
-    cut, _ = cut_at_stop(assembled, stops)
+    cut, _ = match_stop(assembled, stops)
     if len(cut) > emitted:
         yield cut[emitted:]
 
@@ -239,9 +259,18 @@ class StubGenerator:
         return self.health()
 
     def generate(self, request: GenerationRequest) -> str:
-        return "".join(self.stream(request))
+        return str(self.complete(request)["text"])
 
-    def stream(self, request: GenerationRequest) -> Iterator[str]:
+    def complete(self, request: GenerationRequest) -> dict[str, Any]:
+        hit_box: list[str] = []
+        text = "".join(self.stream(request, hit_box=hit_box))
+        return {
+            "text": text,
+            "stopped": bool(hit_box),
+            "stop_hit": hit_box[0] if hit_box else None,
+        }
+
+    def stream(self, request: GenerationRequest, hit_box: list[str] | None = None) -> Iterator[str]:
         text = (
             f"[{request.variant}] {request.prompt.strip()} "
             f"(t={request.temperature}, n={request.max_tokens}, "
@@ -250,4 +279,4 @@ class StubGenerator:
         )
         if request.stop:
             text += request.stop[0] + " AFTER-STOP"
-        yield from _stream_with_stops(iter([text]), request.stop)
+        yield from _stream_with_stops(iter([text]), request.stop, hit_box)

@@ -112,6 +112,10 @@
           <legend>Stop sequences</legend>
           <label><input id="stop-instruction" type="checkbox" checked /> second <code>### Instruction:</code></label>
           <label><input id="stop-blank" type="checkbox" checked /> blank line</label>
+          <label class="custom-stop">
+            Custom stops
+            <input id="stop-custom" type="text" placeholder="comma-separated, use \n\n for a blank line" />
+          </label>
         </fieldset>
 
         <button type="submit" id="fire">Fire both chambers</button>

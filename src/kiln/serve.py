@@ -317,7 +317,16 @@ def create_app(generator: Any | None = None, checkpoints_root: Path | None = Non
                     media_type="text/plain; charset=utf-8",
                     headers={"X-Request-Id": request_id},
                 )
-            text = engine.generate(request)
+            completer = getattr(engine, "complete", None)
+            if completer is not None:
+                result = completer(request)
+                text = str(result["text"])
+                stopped = bool(result.get("stopped"))
+                stop_hit = result.get("stop_hit")
+            else:
+                text = engine.generate(request)
+                stopped = False
+                stop_hit = None
         except (RuntimeError, ValueError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         latency_ms = round((time.perf_counter() - started) * 1000, 3)
@@ -329,6 +338,8 @@ def create_app(generator: Any | None = None, checkpoints_root: Path | None = Non
             "prompt": body.prompt,
             "variant": body.variant,
             "text": text,
+            "stopped": stopped,
+            "stop_hit": stop_hit,
             "max_tokens": body.max_tokens,
             "temperature": body.temperature,
             "top_k": body.top_k,

@@ -46,6 +46,27 @@ def test_batch_cli_writes_jsonl(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     text = output.read_text(encoding="utf-8")
     assert "[adapter]" in text
     assert "What is LoRA?" in text
+    custom = tmp_path / "custom.jsonl"
+    assert (
+        main(
+            [
+                "batch",
+                "--stub",
+                "--input",
+                str(source),
+                "--output",
+                str(custom),
+                "--variant",
+                "adapter",
+                "--stop",
+                "CUSTOM-STOP",
+            ]
+        )
+        == 0
+    )
+    custom_text = custom.read_text(encoding="utf-8")
+    assert "CUSTOM-STOP" not in custom_text
+    assert "AFTER-STOP" not in custom_text
 
 
 def test_batch_api_returns_rows() -> None:

@@ -9,6 +9,7 @@ from kiln.generate import (
     StubGenerator,
     cut_at_stop,
     holdback_len,
+    match_stop,
     normalize_stop,
 )
 
@@ -72,6 +73,42 @@ def test_generation_request_rejects_bad_top_p() -> None:
 def test_generation_request_rejects_min_tokens_above_max() -> None:
     with pytest.raises(ValueError, match="min_tokens"):
         GenerationRequest(prompt="What is LoRA?", max_tokens=8, min_tokens=12)
+
+
+def test_match_stop_reports_the_sequence_that_hit() -> None:
+    text, hit = match_stop("A hash map stores keys. END leftover", ("END", "### Instruction:"))
+    assert text == "A hash map stores keys. "
+    assert hit == "END"
+    missed, none = match_stop("A hash map stores keys.", ("END",))
+    assert missed == "A hash map stores keys."
+    assert none is None
+
+
+def test_stub_complete_reports_custom_stop_hit() -> None:
+    generator = StubGenerator()
+    result = generator.complete(
+        GenerationRequest(
+            prompt="Explain attention.",
+            max_tokens=12,
+            temperature=0.0,
+            variant="adapter",
+            stop=("CUSTOM-STOP",),
+        )
+    )
+    assert result["stopped"] is True
+    assert result["stop_hit"] == "CUSTOM-STOP"
+    assert "AFTER-STOP" not in result["text"]
+    assert "CUSTOM-STOP" not in result["text"]
+    open_ended = generator.complete(
+        GenerationRequest(
+            prompt="Explain attention.",
+            temperature=0.0,
+            variant="base",
+            stop=(),
+        )
+    )
+    assert open_ended["stopped"] is False
+    assert open_ended["stop_hit"] is None
 
 
 def test_stub_generator_echoes_seed_and_ngram_controls() -> None:

@@ -131,6 +131,8 @@ def test_generate_accepts_decode_controls() -> None:
     assert payload["repetition_penalty"] == 1.2
     assert payload["top_k"] == 20
     assert payload["stop"] == ["### Instruction:"]
+    assert payload["stopped"] is True
+    assert payload["stop_hit"] == "### Instruction:"
     assert "top_p=0.9" in payload["text"]
     assert "rp=1.2" in payload["text"]
 
@@ -157,8 +159,32 @@ def test_generate_accepts_seed_ngram_and_min_tokens() -> None:
     assert payload["min_tokens"] == 4
     assert "seed=17" in payload["text"]
     assert "ngram=3" in payload["text"]
+    assert payload["stopped"] is False
+    assert payload["stop_hit"] is None
     assert "AFTER-STOP" not in payload["text"]
     assert "### Instruction:" not in payload["text"]
+
+
+def test_generate_accepts_custom_stop_and_reports_hit() -> None:
+    client = TestClient(build_stub_app())
+    response = client.post(
+        "/generate",
+        json={
+            "prompt": "What is LoRA?",
+            "variant": "adapter",
+            "max_tokens": 16,
+            "temperature": 0.0,
+            "stream": False,
+            "stop": ["CUSTOM-STOP"],
+        },
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["stop"] == ["CUSTOM-STOP"]
+    assert payload["stopped"] is True
+    assert payload["stop_hit"] == "CUSTOM-STOP"
+    assert "CUSTOM-STOP" not in payload["text"]
+    assert "AFTER-STOP" not in payload["text"]
 
 
 def test_generate_rejects_invalid_top_p() -> None:
@@ -177,6 +203,7 @@ def test_index_exposes_decode_controls() -> None:
     assert "repetition-penalty" in response.text
     assert "top-p" in response.text
     assert "Stop sequences" in response.text
+    assert "stop-custom" in response.text
     assert "no-repeat-ngram" in response.text
     assert "min-tokens" in response.text
     assert 'id="seed"' in response.text

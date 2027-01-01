@@ -72,6 +72,13 @@ def build_parser() -> argparse.ArgumentParser:
         default=8,
         help="How many held-out validation instructions to generate and score against gold answers.",
     )
+    evaluate.add_argument(
+        "--stop",
+        action="append",
+        default=None,
+        help="Stop sequence. Repeat the flag for more than one. Defaults to a second instruction header and a blank line.",
+    )
+    evaluate.add_argument("--no-stop", action="store_true", help="Disable default stop sequences.")
 
     serve = sub.add_parser("serve", help="Start the FastAPI generate server.")
     serve.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
@@ -98,6 +105,13 @@ def build_parser() -> argparse.ArgumentParser:
     batch.add_argument("--variant", choices=("base", "adapter", "both"), default="both")
     batch.add_argument("--max-tokens", type=int, default=64)
     batch.add_argument("--temperature", type=float, default=0.0)
+    batch.add_argument(
+        "--stop",
+        action="append",
+        default=None,
+        help="Stop sequence. Repeat the flag for more than one. Defaults to a second instruction header and a blank line.",
+    )
+    batch.add_argument("--no-stop", action="store_true", help="Disable default stop sequences.")
     batch.add_argument("--stub", action="store_true", help="Use the deterministic stub generator.")
 
     compare = sub.add_parser("compare", help="Compare base and adapter rows from a batch JSONL file.")
@@ -149,6 +163,14 @@ def _adapter_path(config: TrainConfig, adapter: str | None) -> str | None:
     return None
 
 
+def _stop_from_args(args: argparse.Namespace) -> tuple[str, ...]:
+    if getattr(args, "no_stop", False):
+        return ()
+    if getattr(args, "stop", None):
+        return tuple(args.stop)
+    return DEFAULT_STOP
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -198,6 +220,7 @@ def main(argv: list[str] | None = None) -> int:
             max_new_tokens=args.max_new_tokens,
             temperature=args.temperature,
             val_generate=args.val_generate,
+            stop=_stop_from_args(args),
         )
         json.dump(
             {key: value for key, value in metrics.items() if key not in {"generations", "heldout"}},
@@ -251,6 +274,7 @@ def main(argv: list[str] | None = None) -> int:
             variant=args.variant,
             max_tokens=args.max_tokens,
             temperature=args.temperature,
+            stop=_stop_from_args(args),
         )
         write_jsonl(args.output, rows)
         json.dump({"count": len(rows), "output": str(args.output)}, sys.stdout, indent=2)
@@ -279,13 +303,8 @@ def main(argv: list[str] | None = None) -> int:
         config = load_config(args.config)
         adapter = _adapter_path(config, args.adapter)
         generator = Generator(model_name=config.model_name, adapter_dir=adapter)
-        if args.no_stop:
-            stop: tuple[str, ...] = ()
-        elif args.stop:
-            stop = tuple(args.stop)
-        else:
-            stop = DEFAULT_STOP
-        text = generator.generate(
+        stop = _stop_from_args(args)
+        result = generator.complete(
             GenerationRequest(
                 prompt=args.prompt,
                 max_tokens=args.max_tokens,
@@ -300,9 +319,12 @@ def main(argv: list[str] | None = None) -> int:
                 min_tokens=args.min_tokens,
             )
         )
+        text = str(result["text"])
         sys.stdout.write(text)
         if not text.endswith("\n"):
             sys.stdout.write("\n")
+        if result["stopped"]:
+            sys.stderr.write(f"stopped on {result['stop_hit']!r}\n")
         return 0
     parser.error(f"unknown command: {args.command}")
     return 2
