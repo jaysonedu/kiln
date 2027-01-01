@@ -34,6 +34,8 @@ const outAdapter = document.getElementById("out-adapter");
 const metricsBase = document.getElementById("metrics-base");
 const metricsAdapter = document.getElementById("metrics-adapter");
 const runSummaryText = document.getElementById("run-summary-text");
+const runLogStatus = document.getElementById("run-log-status");
+const runLogList = document.getElementById("run-log-list");
 const datasetSummary = document.getElementById("dataset-summary");
 const datasetSplit = document.getElementById("dataset-split");
 const trainPreview = document.getElementById("train-preview");
@@ -215,6 +217,40 @@ async function refreshHealth() {
     healthEl.textContent = `${payload.status} · ${payload.model_name} · ${payload.device} · ${adapter}`;
   } catch (error) {
     healthEl.textContent = "kiln is cold: health check failed";
+  }
+}
+
+async function refreshRunLog() {
+  try {
+    const response = await fetch("/train/log");
+    const payload = await response.json();
+    runLogList.replaceChildren();
+    if (!response.ok) {
+      runLogStatus.textContent = payload.detail || "No training log yet. Run train to fill this panel.";
+      return;
+    }
+    const lastTrain = payload.last_train ? `last train loss ${payload.last_train.loss} at step ${payload.last_train.step}` : "no train rows";
+    const lastEval = payload.last_eval ? `last eval loss ${payload.last_eval.eval_loss} at step ${payload.last_eval.step}` : "no eval rows";
+    runLogStatus.textContent =
+      `${payload.adapter_id || payload.adapter_dir} · ${payload.model_name || "model"} · ${lastTrain} · ${lastEval}`;
+    (payload.train || []).forEach((row) => {
+      const item = document.createElement("li");
+      item.textContent = `train · step ${row.step} · loss ${row.loss}`;
+      runLogList.appendChild(item);
+    });
+    (payload.eval || []).forEach((row) => {
+      const item = document.createElement("li");
+      item.textContent = `eval · step ${row.step} · loss ${row.eval_loss}`;
+      runLogList.appendChild(item);
+    });
+    if (!runLogList.childElementCount) {
+      const empty = document.createElement("li");
+      empty.textContent = "The latest run has no loss rows.";
+      runLogList.appendChild(empty);
+    }
+  } catch (error) {
+    runLogStatus.textContent = "Training log unavailable.";
+    runLogList.replaceChildren();
   }
 }
 
@@ -955,6 +991,7 @@ loadCheckpoint.addEventListener("click", async () => {
     if (payload.note !== undefined) adapterNote.value = payload.note || "";
     refreshHealth();
     refreshInspect();
+    refreshRunLog();
   } catch (error) {
     checkpointStatus.textContent = "Adapter load failed.";
   } finally {
@@ -1403,6 +1440,7 @@ document.querySelectorAll("button.copy").forEach((button) => {
 applyView("both");
 refreshHealth();
 refreshInspect();
+refreshRunLog();
 loadPresets();
 loadTemplates();
 loadCheckpoints();
