@@ -26,6 +26,7 @@ from kiln.generate import (
 )
 from kiln.batch import MAX_BATCH, generate_batch
 from kiln.compare import compare_prompts
+from kiln.compare_generations import compare_generations
 from kiln.data import load_jsonl
 from kiln.evaluate import DEFAULT_METRICS, DEFAULT_SUITE_REPORT, evaluate_suite
 from kiln.export import load_metrics, render_export
@@ -290,6 +291,18 @@ def create_app(generator: Any | None = None, checkpoints_root: Path | None = Non
     def history() -> dict[str, Any]:
         rows = load_firings()
         return {"count": len(rows), "firings": rows}
+
+    @app.get("/history/compare")
+    def history_compare(
+        left: str = Query(min_length=1),
+        right: str = Query(min_length=1),
+    ) -> dict[str, Any]:
+        try:
+            return compare_generations(left, right)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=f"unknown firing: {exc.args[0]}") from exc
 
     @app.get("/history/{firing_id}")
     def history_item(firing_id: str) -> dict[str, Any]:

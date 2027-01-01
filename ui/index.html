@@ -200,6 +200,25 @@
         <ol id="history-list">
           <li>No firings yet.</li>
         </ol>
+        <div class="generation-compare" id="generation-compare">
+          <h3>Compare two generations</h3>
+          <label for="compare-left">Left firing</label>
+          <select id="compare-left"></select>
+          <label for="compare-right">Right firing</label>
+          <select id="compare-right"></select>
+          <button type="button" id="run-generation-compare">Compare generations</button>
+          <p id="generation-compare-status" class="decode-used">Pick two saved firings to compare prompt, decode settings, and output.</p>
+          <div class="generation-compare-panes">
+            <article>
+              <h3>Left</h3>
+              <pre id="compare-left-pane">No comparison yet.</pre>
+            </article>
+            <article>
+              <h3>Right</h3>
+              <pre id="compare-right-pane">No comparison yet.</pre>
+            </article>
+          </div>
+        </div>
       </section>
     </main>
 

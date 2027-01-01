@@ -24,6 +24,7 @@ from kiln.generate import (
     Generator,
     StubGenerator,
 )
+from kiln.compare_generations import compare_generations
 from kiln.firings import get_firing, load_firings, record_firing
 from kiln.history import load_run
 from kiln.inspect import DEFAULT_QUALITY, inspect_dataset
@@ -127,6 +128,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     history = sub.add_parser("history", help="List saved generations or reopen one by id.")
     history.add_argument("--id", dest="firing_id", default=None, help="Firing id to reopen.")
+    history.add_argument("--left", default=None, help="Left firing id for a side-by-side compare.")
+    history.add_argument("--right", default=None, help="Right firing id for a side-by-side compare.")
 
     suite = sub.add_parser("suite", help="View or edit the eval prompt suite, then optionally run it.")
     suite.add_argument("--prompt", action="append", default=[], help="Replacement prompt. Repeat for each suite row.")
@@ -387,6 +390,21 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.write("\n")
         return 0
     if args.command == "history":
+        if args.left or args.right:
+            if not args.left or not args.right:
+                print("history compare needs --left and --right", file=sys.stderr)
+                return 1
+            try:
+                report = compare_generations(args.left, args.right)
+            except ValueError as exc:
+                print(str(exc), file=sys.stderr)
+                return 1
+            except KeyError as exc:
+                print(f"unknown firing: {exc.args[0]}", file=sys.stderr)
+                return 1
+            json.dump(report, sys.stdout, indent=2)
+            sys.stdout.write("\n")
+            return 0
         if args.firing_id:
             row = get_firing(args.firing_id)
             if row is None:
