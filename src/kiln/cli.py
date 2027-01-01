@@ -27,6 +27,7 @@ from kiln.generate import (
 from kiln.firings import get_firing, load_firings, record_firing
 from kiln.history import load_run
 from kiln.inspect import DEFAULT_QUALITY, inspect_dataset
+from kiln.preview import DEFAULT_PREVIEW_LIMIT, preview_dataset
 from kiln.recent import remember_prompt
 from kiln.search import search_prompts
 from kiln.paths import DEFAULT_INSTRUCTIONS, DEFAULT_STATS, DEFAULT_TRAIN, DEFAULT_VAL
@@ -56,6 +57,14 @@ def build_parser() -> argparse.ArgumentParser:
     inspect = sub.add_parser("inspect", help="Check the instruction JSONL for duplicates, length, and prompt mix.")
     inspect.add_argument("--input", type=Path, default=DEFAULT_INSTRUCTIONS)
     inspect.add_argument("--report-path", type=Path, default=DEFAULT_QUALITY)
+
+    preview = sub.add_parser("preview", help="Preview training examples and the train/eval split before a run.")
+    preview.add_argument("--input", type=Path, default=DEFAULT_INSTRUCTIONS)
+    preview.add_argument("--train-path", type=Path, default=DEFAULT_TRAIN)
+    preview.add_argument("--val-path", type=Path, default=DEFAULT_VAL)
+    preview.add_argument("--val-ratio", type=float, default=0.2)
+    preview.add_argument("--seed", type=int, default=17)
+    preview.add_argument("--limit", type=int, default=DEFAULT_PREVIEW_LIMIT)
 
     train = sub.add_parser("train", help="LoRA fine-tune the configured causal LM on CPU.")
     train.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
@@ -209,6 +218,22 @@ def main(argv: list[str] | None = None) -> int:
         json.dump(report, sys.stdout, indent=2)
         sys.stdout.write("\n")
         return 0 if report["ok"] else 1
+    if args.command == "preview":
+        try:
+            report = preview_dataset(
+                input_path=args.input,
+                train_path=args.train_path,
+                val_path=args.val_path,
+                val_ratio=args.val_ratio,
+                seed=args.seed,
+                limit=args.limit,
+            )
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        json.dump(report, sys.stdout, indent=2)
+        sys.stdout.write("\n")
+        return 0
     if args.command == "prepare":
         report = prepare_dataset(
             input_path=args.input,
