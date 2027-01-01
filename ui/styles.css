@@ -206,7 +206,8 @@ textarea {
 
 .prompt-search,
 .checkpoints,
-.templates {
+.templates,
+.suite-editor {
   margin: 0 0 14px;
   padding: 12px;
   border: 1px solid #4a372c;
@@ -216,7 +217,8 @@ textarea {
 .prompt-search input,
 .checkpoints select,
 .templates select,
-.template-fields input {
+.template-fields input,
+.suite-editor textarea {
   width: 100%;
   margin: 0 0 8px;
   padding: 8px;
@@ -228,8 +230,21 @@ textarea {
 
 .prompt-search button,
 .checkpoints button,
-.templates button {
+.templates button,
+.suite-editor button {
   margin-top: 4px;
+}
+
+.suite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.suite-editor textarea {
+  width: 100%;
+  min-height: 110px;
+  resize: vertical;
 }
 
 .prompt-search ol {

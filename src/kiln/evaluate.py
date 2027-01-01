@@ -18,7 +18,7 @@ from kiln.generate import (
 from kiln.metrics import mean_scores, score_completion
 from kiln.overlap import mean_overlap, perplexity, score_overlap
 from kiln.paths import ARTIFACTS_DIR, REPO_ROOT
-from kiln.prompts import EVAL_PROMPTS
+from kiln.prompts import load_suite
 from kiln.train import InstructionDataset, adapter_exists, ensure_splits, pad_batch
 
 DEFAULT_REPORT = ARTIFACTS_DIR / "eval_report.md"
@@ -74,7 +74,7 @@ def evaluate_config(
     adapter_loss = mean_loss(generator.model, dataset, generator.tokenizer.pad_token_id)
 
     rows: list[dict[str, Any]] = []
-    for prompt in EVAL_PROMPTS:
+    for prompt in load_suite():
         base_text = generator.generate(
             GenerationRequest(
                 prompt=prompt,
@@ -174,6 +174,82 @@ def evaluate_config(
     return metrics
 
 
+def evaluate_suite(
+    generator: Any,
+    prompts: list[str] | None = None,
+    report_path: Path = DEFAULT_REPORT,
+    metrics_path: Path = DEFAULT_METRICS,
+    max_new_tokens: int = 48,
+    temperature: float = 0.0,
+    top_p: float = DEFAULT_TOP_P,
+    repetition_penalty: float = DEFAULT_REPETITION_PENALTY,
+    stop: tuple[str, ...] = DEFAULT_STOP,
+) -> dict[str, Any]:
+    suite = list(prompts) if prompts is not None else load_suite()
+    rows: list[dict[str, Any]] = []
+    health = generator.health() if hasattr(generator, "health") else {}
+    for prompt in suite:
+        base_text = generator.generate(
+            GenerationRequest(
+                prompt=prompt,
+                max_tokens=max_new_tokens,
+                temperature=temperature,
+                variant="base",
+                top_p=top_p,
+                repetition_penalty=repetition_penalty,
+                stop=stop,
+            )
+        ).strip()
+        adapter_text = generator.generate(
+            GenerationRequest(
+                prompt=prompt,
+                max_tokens=max_new_tokens,
+                temperature=temperature,
+                variant="adapter",
+                top_p=top_p,
+                repetition_penalty=repetition_penalty,
+                stop=stop,
+            )
+        ).strip()
+        rows.append(
+            {
+                "prompt": prompt,
+                "base": base_text,
+                "adapter": adapter_text,
+                "base_metrics": score_completion(base_text),
+                "adapter_metrics": score_completion(adapter_text),
+            }
+        )
+    metrics = {
+        "kind": "suite",
+        "model_name": health.get("model_name"),
+        "adapter_dir": health.get("adapter_dir"),
+        "val_examples": 0,
+        "base_val_loss": None,
+        "adapter_val_loss": None,
+        "delta_val_loss": None,
+        "base_val_perplexity": None,
+        "adapter_val_perplexity": None,
+        "max_new_tokens": max_new_tokens,
+        "temperature": temperature,
+        "top_p": top_p,
+        "repetition_penalty": repetition_penalty,
+        "stop": list(stop),
+        "val_generate": 0,
+        "prompts": suite,
+        "base_text_metrics": mean_scores(rows, "base_metrics"),
+        "adapter_text_metrics": mean_scores(rows, "adapter_metrics"),
+        "base_overlap_metrics": None,
+        "adapter_overlap_metrics": None,
+        "generations": rows,
+        "heldout": [],
+    }
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(_render_report(metrics), encoding="utf-8")
+    metrics_path.write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
+    return metrics
+
+
 def _fmt_metric(value: Any) -> str:
     if isinstance(value, float):
         return f"{value:.4f}" if abs(value) < 10 else f"{value:.4f}"
@@ -194,9 +270,9 @@ def _render_report(metrics: dict[str, Any]) -> str:
         f"- Model: `{metrics['model_name']}`",
         f"- Adapter: `{metrics['adapter_dir']}`",
         f"- Validation examples: {metrics['val_examples']}",
-        f"- Base validation loss: {metrics['base_val_loss']}",
-        f"- Adapter validation loss: {metrics['adapter_val_loss']}",
-        f"- Adapter minus base: {metrics['delta_val_loss']}",
+        f"- Base validation loss: {metrics.get('base_val_loss', 'n/a')}",
+        f"- Adapter validation loss: {metrics.get('adapter_val_loss', 'n/a')}",
+        f"- Adapter minus base: {metrics.get('delta_val_loss', 'n/a')}",
         f"- Base validation perplexity: {metrics.get('base_val_perplexity', 'n/a')}",
         f"- Adapter validation perplexity: {metrics.get('adapter_val_perplexity', 'n/a')}",
         (

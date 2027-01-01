@@ -26,12 +26,12 @@ from kiln.generate import (
 from kiln.batch import MAX_BATCH, generate_batch
 from kiln.compare import compare_prompts
 from kiln.data import load_jsonl
-from kiln.evaluate import DEFAULT_METRICS
+from kiln.evaluate import DEFAULT_METRICS, DEFAULT_REPORT, evaluate_suite
 from kiln.export import load_metrics, render_export
 from kiln.firings import get_firing, load_firings, record_firing
 from kiln.inspect import inspect_examples
 from kiln.paths import CHECKPOINTS_DIR, DEFAULT_INSTRUCTIONS, REPO_ROOT
-from kiln.prompts import EVAL_PROMPTS
+from kiln.prompts import load_suite, reset_suite, save_suite
 from kiln.recent import remember_prompt
 from kiln.search import search_prompts
 from kiln.summary import build_run_summary
@@ -83,6 +83,10 @@ class BatchBody(BaseModel):
     seed: int | None = Field(default=None, ge=0)
     no_repeat_ngram_size: int = Field(default=0, ge=0, le=8)
     min_tokens: int = Field(default=0, ge=0, le=256)
+
+
+class SuiteBody(BaseModel):
+    prompts: list[str] = Field(min_length=1, max_length=8)
 
 
 class HistoryBody(BaseModel):
@@ -193,7 +197,21 @@ def create_app(generator: Any | None = None, checkpoints_root: Path | None = Non
 
     @app.get("/prompts")
     def prompts() -> dict[str, Any]:
-        return {"prompts": list(EVAL_PROMPTS)}
+        suite = load_suite()
+        return {"prompts": suite, "count": len(suite)}
+
+    @app.put("/prompts")
+    def update_prompts(body: SuiteBody) -> dict[str, Any]:
+        try:
+            suite = save_suite(body.prompts)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {"prompts": suite, "count": len(suite)}
+
+    @app.post("/prompts/reset")
+    def restore_prompts() -> dict[str, Any]:
+        suite = reset_suite()
+        return {"prompts": suite, "count": len(suite)}
 
     @app.get("/templates")
     def templates() -> dict[str, Any]:
@@ -285,6 +303,30 @@ def create_app(generator: Any | None = None, checkpoints_root: Path | None = Non
             "adapter_text_metrics": payload.get("adapter_text_metrics"),
             "base_overlap_metrics": payload.get("base_overlap_metrics"),
             "adapter_overlap_metrics": payload.get("adapter_overlap_metrics"),
+        }
+
+    @app.post("/eval/run")
+    def run_eval() -> dict[str, Any]:
+        engine = _engine(app)
+        try:
+            metrics = evaluate_suite(
+                engine,
+                load_suite(),
+                report_path=DEFAULT_REPORT,
+                metrics_path=DEFAULT_METRICS,
+            )
+        except (RuntimeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        app.state.stats.generate_calls += len(metrics.get("generations") or []) * 2
+        return {
+            "model_name": metrics.get("model_name"),
+            "base_val_loss": metrics.get("base_val_loss"),
+            "adapter_val_loss": metrics.get("adapter_val_loss"),
+            "delta_val_loss": metrics.get("delta_val_loss"),
+            "base_text_metrics": metrics.get("base_text_metrics"),
+            "adapter_text_metrics": metrics.get("adapter_text_metrics"),
+            "prompts": metrics.get("prompts"),
+            "count": len(metrics.get("generations") or []),
         }
 
     @app.get("/eval/export")
