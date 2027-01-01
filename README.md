@@ -88,12 +88,12 @@ python -m kiln prepare --model-name distilgpt2
 python -m kiln train --config configs/demo.yaml
 python -m kiln runs --config configs/demo.yaml
 python -m kiln checkpoints
-python -m kiln evaluate --config configs/demo.yaml --adapter demo
+python -m kiln evaluate --config configs/demo.yaml --adapter demo --stop "### Instruction:"
 python -m kiln serve --config configs/demo.yaml --adapter demo
 python -m kiln generate --config configs/demo.yaml --adapter demo --prompt "Explain what a hash map is."
 python -m kiln templates
 python -m kiln templates --id explain-topic --field topic="a hash map"
-python -m kiln batch --stub --input data/batch_prompts.jsonl --output artifacts/batch.jsonl
+python -m kiln batch --stub --input data/batch_prompts.jsonl --output artifacts/batch.jsonl --stop "### Instruction:"
 python -m kiln compare --input artifacts/batch.jsonl --output artifacts/compare.json
 python -m kiln export --format csv --output artifacts/eval_export.csv
 ```
@@ -109,11 +109,11 @@ python -m kiln export --format csv --output artifacts/eval_export.csv
 - `GET /dataset` returns tokenizer-free quality stats for the bundled instruction file.
 - `GET /eval` returns the last local eval snapshot when `artifacts/eval_metrics.json` exists.
 - `GET /eval/export?format=json|md|csv` downloads that snapshot. Missing metrics return 404.
-- `POST /generate` accepts `prompt`, `max_tokens`, `min_tokens`, `temperature`, `top_k`, `top_p`, `repetition_penalty`, `no_repeat_ngram_size`, `seed`, `stop`, `variant` (`base` or `adapter`), and `stream`.
+- `POST /generate` accepts `prompt`, `max_tokens`, `min_tokens`, `temperature`, `top_k`, `top_p`, `repetition_penalty`, `no_repeat_ngram_size`, `seed`, `stop`, `variant` (`base` or `adapter`), and `stream`. Non-stream responses include `stopped` and `stop_hit` when a stop sequence ends the completion.
 - `POST /generate/batch` accepts up to 8 prompts and returns one row per prompt for `base`, `adapter`, or `both`.
 - `POST /compare` generates both chambers for up to 8 prompts and marks a winner from repetition rate, then distinct-1.
 
-Default demo decoding uses `repetition_penalty=1.2` and stops on a second `### Instruction:` or a blank line.
+Default demo decoding uses `repetition_penalty=1.2` and stops on a second `### Instruction:` or a blank line. The workshop can add custom stop sequences beside those defaults. `generate`, `evaluate`, and `batch` accept `--stop` and `--no-stop`.
 
 ```powershell
 curl -X POST http://127.0.0.1:8000/generate -H "Content-Type: application/json" -d "{\"prompt\":\"What is LoRA?\",\"variant\":\"base\",\"max_tokens\":24,\"temperature\":0,\"repetition_penalty\":1.2}"
