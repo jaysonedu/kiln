@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from kiln.checkpoints import list_adapters, resolve_adapter
+from kiln.notes import load_note, save_note
 from kiln.generate import (
     DEFAULT_REPETITION_PENALTY,
     DEFAULT_STOP,
@@ -69,6 +70,11 @@ class TemplateRenderBody(BaseModel):
 
 class CheckpointLoadBody(BaseModel):
     id: str = Field(min_length=1)
+
+
+class CheckpointNoteBody(BaseModel):
+    id: str = Field(min_length=1)
+    note: str = ""
 
 
 class BatchBody(BaseModel):
@@ -193,7 +199,32 @@ def create_app(generator: Any | None = None, checkpoints_root: Path | None = Non
             "adapter_loaded": health_payload.get("adapter_loaded"),
             "adapter_dir": health_payload.get("adapter_dir"),
             "model_name": health_payload.get("model_name"),
+            "note": load_note(path),
         }
+
+    @app.get("/checkpoints/note")
+    def checkpoint_note(id: str = Query(min_length=1)) -> dict[str, Any]:
+        try:
+            path = resolve_adapter(id, app.state.checkpoints_root)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        return {"id": id, "note": load_note(path)}
+
+    @app.put("/checkpoints/note")
+    def update_checkpoint_note(body: CheckpointNoteBody) -> dict[str, Any]:
+        try:
+            path = resolve_adapter(body.id, app.state.checkpoints_root)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        try:
+            note = save_note(path, body.note)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {"id": body.id, "note": note}
 
     @app.get("/prompts")
     def prompts() -> dict[str, Any]:

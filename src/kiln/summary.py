@@ -10,6 +10,7 @@ from kiln.data import load_jsonl
 from kiln.evaluate import DEFAULT_METRICS
 from kiln.history import load_run
 from kiln.inspect import inspect_examples
+from kiln.notes import load_note
 from kiln.paths import DEFAULT_INSTRUCTIONS, REPO_ROOT
 from kiln.train import adapter_exists
 
@@ -78,6 +79,7 @@ def build_run_summary(
             "path": _display_path(adapter_path) if adapter_path is not None else None,
             "loaded": bool(adapter_loaded) if adapter_loaded is not None else bool(adapter_path and adapter_exists(adapter_path)),
             "model_name": model_name,
+            "note": load_note(adapter_path) if adapter_path is not None and adapter_exists(adapter_path) else "",
         },
         "data": {
             "count": data["count"],

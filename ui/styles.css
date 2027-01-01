@@ -216,6 +216,7 @@ textarea {
 
 .prompt-search input,
 .checkpoints select,
+.checkpoints input,
 .templates select,
 .template-fields input,
 .suite-editor textarea {
