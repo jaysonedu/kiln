@@ -102,6 +102,15 @@
           </div>
           <p id="suite-status" class="decode-used">View and edit the eval prompt suite, then run eval.</p>
         </div>
+        <div class="prompt-variables" id="prompt-variables">
+          <label>Fill named slots</label>
+          <p id="variable-status" class="decode-used">Use {named} slots in the work order, fill them, and reuse those values.</p>
+          <div id="variable-fields" class="template-fields"></div>
+          <div class="suite-actions">
+            <button type="button" id="fill-variables">Fill slots</button>
+            <button type="button" id="save-variables">Save values</button>
+          </div>
+        </div>
         <textarea id="prompt" name="prompt" rows="4" required>Explain what a hash map is.</textarea>
         <div class="token-preview" id="token-preview">
           <button type="button" id="preview-tokens">Preview tokens</button>

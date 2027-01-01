@@ -360,6 +360,7 @@ textarea {
 }
 
 .prompt-search,
+.prompt-variables,
 .checkpoints,
 .templates,
 .suite-editor {
@@ -370,6 +371,7 @@ textarea {
 }
 
 .prompt-search input,
+.prompt-variables input,
 .checkpoints select,
 .checkpoints input,
 .templates select,
@@ -385,6 +387,7 @@ textarea {
 }
 
 .prompt-search button,
+.prompt-variables button,
 .checkpoints button,
 .templates button,
 .suite-editor button {

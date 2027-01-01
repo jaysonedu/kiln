@@ -42,6 +42,7 @@ from kiln.recent import remember_prompt
 from kiln.search import search_prompts
 from kiln.summary import build_run_summary
 from kiln.templates import list_templates, render_template
+from kiln.variables import detect_slots, fill_prompt, load_variables, save_variables
 
 UI_DIR = REPO_ROOT / "ui"
 
@@ -98,6 +99,15 @@ class ServeStats:
 class TemplateRenderBody(BaseModel):
     id: str = Field(min_length=1)
     fields: dict[str, str] = Field(default_factory=dict)
+
+
+class VariablesBody(BaseModel):
+    values: dict[str, str] = Field(default_factory=dict)
+
+
+class VariableFillBody(BaseModel):
+    prompt: str = Field(min_length=1)
+    values: dict[str, str] | None = None
 
 
 class CheckpointLoadBody(BaseModel):
@@ -296,6 +306,27 @@ def create_app(generator: Any | None = None, checkpoints_root: Path | None = Non
     def restore_prompts() -> dict[str, Any]:
         suite = reset_suite()
         return {"prompts": suite, "count": len(suite)}
+
+    @app.get("/variables")
+    def variables(prompt: str = Query(default="")) -> dict[str, Any]:
+        values = load_variables()
+        slots = detect_slots(prompt) if prompt else []
+        return {"values": values, "slots": slots, "count": len(values)}
+
+    @app.put("/variables")
+    def update_variables(body: VariablesBody) -> dict[str, Any]:
+        try:
+            values = save_variables(body.values)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {"values": values, "count": len(values)}
+
+    @app.post("/variables/fill")
+    def fill_variables(body: VariableFillBody) -> dict[str, Any]:
+        try:
+            return fill_prompt(body.prompt, body.values)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.get("/templates")
     def templates() -> dict[str, Any]:
