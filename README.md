@@ -88,6 +88,8 @@ python -m kiln prepare --model-name distilgpt2
 python -m kiln train --config configs/demo.yaml
 python -m kiln runs --config configs/demo.yaml
 python -m kiln checkpoints
+python -m kiln notes --adapter demo
+python -m kiln notes --adapter demo --text "CPU demo on distilgpt2."
 python -m kiln summary --config configs/demo.yaml --adapter demo
 python -m kiln evaluate --config configs/demo.yaml --adapter demo --stop "### Instruction:"
 python -m kiln serve --config configs/demo.yaml --adapter demo
@@ -109,7 +111,7 @@ python -m kiln export --format csv --output artifacts/eval_export.csv
 ## API
 
 - `GET /health` reports model name, device, and whether an adapter loaded.
-- `GET /checkpoints` lists saved adapters under `checkpoints/`. `POST /checkpoints/load` switches the running generator to one of those adapters for later generate calls.
+- `GET /checkpoints` lists saved adapters under `checkpoints/`, including a short note when one is saved. `POST /checkpoints/load` switches the running generator to one of those adapters for later generate calls. `GET /checkpoints/note?id=` and `PUT /checkpoints/note` read and write that note.
 - `GET /ready` reports whether a generator is loaded.
 - `GET /metrics` reports request counts, generate calls, last latency, and the last request id.
 - `GET /prompts` returns the current eval suite. `PUT /prompts` saves an edited suite of up to 8 prompts. `POST /prompts/reset` restores the bundled defaults. `POST /eval/run` generates that suite on both chambers and writes the last eval snapshot.
@@ -183,7 +185,7 @@ Smoke train (`configs/smoke.yaml`, tiny-gpt2, 8 steps) is for tests and first-ru
 - The instruction set is original, bundled under `data/`, and written in a concise study-tutor voice. `inspect` checks duplicates and length before `prepare`. Dataset card: [data/CARD.md](data/CARD.md).
 - Evaluation reports validation loss and perplexity for the base model and the adapter, plus a fixed prompt suite with side-by-side generations, reference-free text metrics, and held-out overlap against gold answers (exact match, token F1, LCS F1).
 - Serving exposes `GET /health`, `GET /ready`, `GET /metrics`, `GET /prompts`, `GET /checkpoints`, and `POST /generate` for the base model and the adapter. `POST /checkpoints/load` switches the active saved adapter. Non-stream generate responses include `request_id`, `latency_ms`, and `completion_tokens`.
-- The workshop UI fires the same prompt at both chambers, streams tokens as they arrive, and shows the decode settings plus live distinct-1 and repetition for each completion. A saved-adapter picker lists checkpoints and loads one for generate. Prompt search finds a saved template or recent prompt and loads the match into the work order. An active-run panel summarizes data, train settings, last eval, and serve status for that adapter. Dataset, last-eval, serve-metrics, and firing-history panels sit around the chambers. A saved firing can be clicked to restore the prompt, decode settings, and chamber outputs. The suite editor shows the eval prompts, saves edits, and runs eval on the current suite.
+- The workshop UI fires the same prompt at both chambers, streams tokens as they arrive, and shows the decode settings plus live distinct-1 and repetition for each completion. A saved-adapter picker lists checkpoints and loads one for generate. Prompt search finds a saved template or recent prompt and loads the match into the work order. An active-run panel summarizes data, train settings, last eval, and serve status for that adapter. Dataset, last-eval, serve-metrics, and firing-history panels sit around the chambers. A saved firing can be clicked to restore the prompt, decode settings, and chamber outputs. The suite editor shows the eval prompts, saves edits, and runs eval on the current suite. The adapter picker can store a short note beside the selected checkpoint.
 
 Details: [docs/design.md](docs/design.md).
 
