@@ -42,6 +42,7 @@ from kiln.templates import list_templates, render_template
 from kiln.variables import fill_prompt, load_variables, save_variables
 from kiln.tokenize_preview import preview_tokens
 from kiln.task_data import TASK_DIR, describe_task, write_splits
+from kiln.task_metrics import score_file
 from kiln.train import train_lora
 
 
@@ -77,6 +78,12 @@ def build_parser() -> argparse.ArgumentParser:
     task = sub.add_parser("task", help="Describe the focused command-parsing task or rebuild its splits.")
     task.add_argument("--build", action="store_true", help="Regenerate the train, dev, and test splits.")
     task.add_argument("--root", type=Path, default=TASK_DIR)
+
+    score = sub.add_parser("task-score", help="Score a JSONL file of {id, output} predictions on the focused task.")
+    score.add_argument("--predictions", type=Path, required=True)
+    score.add_argument("--split", choices=("train", "dev", "test"), default="test")
+    score.add_argument("--root", type=Path, default=TASK_DIR)
+    score.add_argument("--rows", action="store_true", help="Include the score for every example.")
 
     train = sub.add_parser("train", help="LoRA fine-tune the configured causal LM on CPU.")
     train.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
@@ -310,6 +317,15 @@ def main(argv: list[str] | None = None) -> int:
         json.dump(report, sys.stdout, indent=2)
         sys.stdout.write("\n")
         return 0 if report["leakage"]["ok"] else 1
+    if args.command == "task-score":
+        try:
+            report = score_file(args.predictions, args.split, args.root, rows=args.rows)
+        except (FileNotFoundError, ValueError) as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        json.dump(report, sys.stdout, indent=2)
+        sys.stdout.write("\n")
+        return 0
     if args.command == "train":
         config = load_config(args.config)
         summary = train_lora(config)
