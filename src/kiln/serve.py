@@ -31,6 +31,7 @@ from kiln.evaluate import DEFAULT_METRICS, DEFAULT_SUITE_REPORT, evaluate_suite
 from kiln.export import load_metrics, render_export
 from kiln.firings import get_firing, load_firings, record_firing
 from kiln.inspect import inspect_examples
+from kiln.preview import DEFAULT_PREVIEW_LIMIT, preview_dataset
 from kiln.paths import CHECKPOINTS_DIR, DEFAULT_INSTRUCTIONS, REPO_ROOT
 from kiln.prompts import load_suite, reset_suite, save_suite
 from kiln.recent import remember_prompt
@@ -327,6 +328,13 @@ def create_app(generator: Any | None = None, checkpoints_root: Path | None = Non
         report["input"] = "data/instructions.jsonl"
         report["card"] = "data/CARD.md"
         return report
+
+    @app.get("/dataset/preview")
+    def dataset_preview(limit: int = Query(default=DEFAULT_PREVIEW_LIMIT, ge=1, le=20)) -> dict[str, Any]:
+        try:
+            return preview_dataset(limit=limit)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.get("/summary")
     def run_summary() -> dict[str, Any]:

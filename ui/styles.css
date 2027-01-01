@@ -87,6 +87,37 @@ h1 {
   margin: 0 0 16px;
 }
 
+.dataset-preview {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.dataset-preview h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: var(--clay);
+  font-family: Consolas, "Courier New", monospace;
+  font-weight: 500;
+}
+
+.dataset-preview ol {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.dataset-preview li {
+  margin: 0 0 6px;
+  color: var(--ash);
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+#dataset-split {
+  margin-top: 8px;
+}
+
 .run-summary,
 .inspect article,
 .history {

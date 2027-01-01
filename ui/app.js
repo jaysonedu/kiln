@@ -27,6 +27,9 @@ const metricsBase = document.getElementById("metrics-base");
 const metricsAdapter = document.getElementById("metrics-adapter");
 const runSummaryText = document.getElementById("run-summary-text");
 const datasetSummary = document.getElementById("dataset-summary");
+const datasetSplit = document.getElementById("dataset-split");
+const trainPreview = document.getElementById("train-preview");
+const evalPreview = document.getElementById("eval-preview");
 const evalSummary = document.getElementById("eval-summary");
 const serveSummary = document.getElementById("serve-summary");
 const serveLog = document.getElementById("serve-log");
@@ -218,6 +221,21 @@ async function refreshInspect() {
     datasetSummary.textContent = "Dataset inspect failed.";
   }
   try {
+    const preview = await (await fetch("/dataset/preview")).json();
+    const prepared = preview.prepared
+      ? `prepared files ${preview.prepared_train_count}/${preview.prepared_val_count}`
+      : "split computed before prepare";
+    datasetSplit.textContent =
+      `train ${preview.train_count} · eval ${preview.val_count} · seed ${preview.seed} · ` +
+      `val ratio ${preview.val_ratio} · ${prepared}`;
+    renderDatasetPreview(trainPreview, preview.train_examples || []);
+    renderDatasetPreview(evalPreview, preview.val_examples || []);
+  } catch (error) {
+    datasetSplit.textContent = "Dataset preview failed.";
+    trainPreview.replaceChildren();
+    evalPreview.replaceChildren();
+  }
+  try {
     const evalResponse = await fetch("/eval");
     if (!evalResponse.ok) {
       evalSummary.textContent = "No local eval metrics yet. Run evaluate to fill this panel.";
@@ -296,6 +314,21 @@ function applyDecodeSettings(settings) {
   stopBlank.checked = stops.includes("\n\n");
   const custom = stops.filter((item) => item !== "### Instruction:" && item !== "\n\n");
   stopCustom.value = custom.map((item) => item.replaceAll("\n", "\\n")).join(", ");
+}
+
+function renderDatasetPreview(target, examples) {
+  target.replaceChildren();
+  if (!examples.length) {
+    const empty = document.createElement("li");
+    empty.textContent = "No examples in this split.";
+    target.appendChild(empty);
+    return;
+  }
+  examples.forEach((item) => {
+    const row = document.createElement("li");
+    row.textContent = `${item.id} · ${item.instruction} → ${item.response}`;
+    target.appendChild(row);
+  });
 }
 
 function renderHistory(firings) {
