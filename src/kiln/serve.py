@@ -41,6 +41,9 @@ from kiln.templates import list_templates, render_template
 UI_DIR = REPO_ROOT / "ui"
 
 
+MAX_SERVE_LOG = 20
+
+
 class ServeStats:
     def __init__(self) -> None:
         self.started_at = time.time()
@@ -50,6 +53,30 @@ class ServeStats:
         self.stream_calls = 0
         self.last_latency_ms: float | None = None
         self.last_request_id: str | None = None
+        self.recent: list[dict[str, Any]] = []
+
+    def record(
+        self,
+        *,
+        request_id: str,
+        prompt: str,
+        variant: str,
+        stream: bool,
+        latency_ms: float,
+        completion_tokens: int,
+    ) -> dict[str, Any]:
+        row = {
+            "request_id": request_id,
+            "prompt": prompt,
+            "variant": variant,
+            "stream": stream,
+            "latency_ms": latency_ms,
+            "completion_tokens": completion_tokens,
+        }
+        self.recent = [row, *self.recent][:MAX_SERVE_LOG]
+        self.last_latency_ms = latency_ms
+        self.last_request_id = request_id
+        return row
 
     def snapshot(self) -> dict[str, Any]:
         return {
@@ -152,6 +179,11 @@ def create_app(generator: Any | None = None, checkpoints_root: Path | None = Non
         if app.state.generator is None:
             raise HTTPException(status_code=503, detail="generator is not loaded")
         return {"ready": True, "status": "ok"}
+
+    @app.get("/serve/log")
+    def serve_log() -> dict[str, Any]:
+        rows = list(app.state.stats.recent)
+        return {"count": len(rows), "requests": rows}
 
     @app.get("/metrics")
     def metrics() -> dict[str, Any]:
@@ -448,7 +480,14 @@ def create_app(generator: Any | None = None, checkpoints_root: Path | None = Non
             if body.stream:
                 app.state.stats.stream_calls += 1
                 app.state.stats.generate_calls += 1
-                stream = _timed_stream(engine.stream(request), app.state.stats, request_id, started)
+                stream = _timed_stream(
+                    engine.stream(request),
+                    app.state.stats,
+                    request_id,
+                    started,
+                    prompt=body.prompt,
+                    variant=body.variant,
+                )
                 return StreamingResponse(
                     stream,
                     media_type="text/plain; charset=utf-8",
@@ -468,8 +507,14 @@ def create_app(generator: Any | None = None, checkpoints_root: Path | None = Non
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         latency_ms = round((time.perf_counter() - started) * 1000, 3)
         app.state.stats.generate_calls += 1
-        app.state.stats.last_latency_ms = latency_ms
-        app.state.stats.last_request_id = request_id
+        app.state.stats.record(
+            request_id=request_id,
+            prompt=body.prompt,
+            variant=body.variant,
+            stream=False,
+            latency_ms=latency_ms,
+            completion_tokens=len(text.split()),
+        )
         response.headers["X-Request-Id"] = request_id
         return {
             "prompt": body.prompt,
@@ -499,12 +544,24 @@ def _timed_stream(
     stats: ServeStats,
     request_id: str,
     started: float,
+    prompt: str,
+    variant: str,
 ) -> Iterator[str]:
+    chunks: list[str] = []
     try:
-        yield from pieces
+        for piece in pieces:
+            chunks.append(piece)
+            yield piece
     finally:
-        stats.last_latency_ms = round((time.perf_counter() - started) * 1000, 3)
-        stats.last_request_id = request_id
+        text = "".join(chunks)
+        stats.record(
+            request_id=request_id,
+            prompt=prompt,
+            variant=variant,
+            stream=True,
+            latency_ms=round((time.perf_counter() - started) * 1000, 3),
+            completion_tokens=len(text.split()),
+        )
 
 
 def _engine(app: FastAPI) -> Any:

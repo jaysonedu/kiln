@@ -104,6 +104,7 @@ h1 {
 
 .run-summary p,
 .inspect p,
+.inspect li,
 .history li {
   margin: 0;
   color: var(--ash);
@@ -134,6 +135,11 @@ h1 {
 }
 
 .batch ol {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+
+#serve-log {
   margin: 8px 0 0;
   padding-left: 18px;
 }

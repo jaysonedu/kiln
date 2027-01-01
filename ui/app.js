@@ -29,6 +29,7 @@ const runSummaryText = document.getElementById("run-summary-text");
 const datasetSummary = document.getElementById("dataset-summary");
 const evalSummary = document.getElementById("eval-summary");
 const serveSummary = document.getElementById("serve-summary");
+const serveLog = document.getElementById("serve-log");
 const historyList = document.getElementById("history-list");
 const historyStatus = document.getElementById("history-status");
 const templateSelect = document.getElementById("template-id");
@@ -237,6 +238,29 @@ async function refreshInspect() {
       `request ${metrics.last_request_id ?? "—"}`;
   } catch (error) {
     serveSummary.textContent = "Serve metrics unavailable.";
+  }
+  try {
+    const log = await (await fetch("/serve/log")).json();
+    serveLog.replaceChildren();
+    const rows = log.requests || [];
+    if (!rows.length) {
+      const empty = document.createElement("li");
+      empty.textContent = "No serve requests yet.";
+      serveLog.appendChild(empty);
+    } else {
+      rows.slice(0, 8).forEach((item) => {
+        const row = document.createElement("li");
+        row.textContent =
+          `${item.variant} · ${item.latency_ms} ms · ${item.completion_tokens} tokens · ` +
+          `${item.request_id} · ${item.prompt}`;
+        serveLog.appendChild(row);
+      });
+    }
+  } catch (error) {
+    serveLog.replaceChildren();
+    const failed = document.createElement("li");
+    failed.textContent = "Serve log unavailable.";
+    serveLog.appendChild(failed);
   }
 }
 
