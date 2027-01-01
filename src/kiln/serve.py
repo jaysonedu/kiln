@@ -31,6 +31,8 @@ from kiln.export import load_metrics, render_export
 from kiln.inspect import inspect_examples
 from kiln.paths import CHECKPOINTS_DIR, DEFAULT_INSTRUCTIONS, REPO_ROOT
 from kiln.prompts import EVAL_PROMPTS
+from kiln.recent import remember_prompt
+from kiln.search import search_prompts
 from kiln.summary import build_run_summary
 from kiln.templates import list_templates, render_template
 
@@ -187,6 +189,11 @@ def create_app(generator: Any | None = None, checkpoints_root: Path | None = Non
     def templates() -> dict[str, Any]:
         return {"templates": list_templates()}
 
+    @app.get("/search")
+    def search(q: str = Query(default="")) -> dict[str, Any]:
+        matches = search_prompts(q)
+        return {"query": q, "count": len(matches), "matches": matches}
+
     @app.post("/templates/render")
     def render(body: TemplateRenderBody) -> dict[str, Any]:
         try:
@@ -314,6 +321,7 @@ def create_app(generator: Any | None = None, checkpoints_root: Path | None = Non
         engine = _engine(app)
         request_id = uuid.uuid4().hex[:12]
         started = time.perf_counter()
+        remember_prompt(body.prompt)
         request = GenerationRequest(
             prompt=body.prompt,
             max_tokens=body.max_tokens,
