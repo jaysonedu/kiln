@@ -88,6 +88,7 @@ python -m kiln prepare --model-name distilgpt2
 python -m kiln train --config configs/demo.yaml
 python -m kiln runs --config configs/demo.yaml
 python -m kiln checkpoints
+python -m kiln summary --config configs/demo.yaml --adapter demo
 python -m kiln evaluate --config configs/demo.yaml --adapter demo --stop "### Instruction:"
 python -m kiln serve --config configs/demo.yaml --adapter demo
 python -m kiln generate --config configs/demo.yaml --adapter demo --prompt "Explain what a hash map is."
@@ -106,6 +107,7 @@ python -m kiln export --format csv --output artifacts/eval_export.csv
 - `GET /metrics` reports request counts, generate calls, last latency, and the last request id.
 - `GET /prompts` returns the fixed eval suite used by the workshop chips.
 - `GET /templates` lists named prompt templates. `POST /templates/render` fills one template and returns the instruction text.
+- `GET /summary` returns the active adapter run summary: dataset quality, train settings, last eval, and serve status.
 - `GET /dataset` returns tokenizer-free quality stats for the bundled instruction file.
 - `GET /eval` returns the last local eval snapshot when `artifacts/eval_metrics.json` exists.
 - `GET /eval/export?format=json|md|csv` downloads that snapshot. Missing metrics return 404.
@@ -172,7 +174,7 @@ Smoke train (`configs/smoke.yaml`, tiny-gpt2, 8 steps) is for tests and first-ru
 - The instruction set is original, bundled under `data/`, and written in a concise study-tutor voice. `inspect` checks duplicates and length before `prepare`. Dataset card: [data/CARD.md](data/CARD.md).
 - Evaluation reports validation loss and perplexity for the base model and the adapter, plus a fixed prompt suite with side-by-side generations, reference-free text metrics, and held-out overlap against gold answers (exact match, token F1, LCS F1).
 - Serving exposes `GET /health`, `GET /ready`, `GET /metrics`, `GET /prompts`, `GET /checkpoints`, and `POST /generate` for the base model and the adapter. `POST /checkpoints/load` switches the active saved adapter. Non-stream generate responses include `request_id`, `latency_ms`, and `completion_tokens`.
-- The workshop UI fires the same prompt at both chambers, streams tokens as they arrive, and shows the decode settings plus live distinct-1 and repetition for each completion. A saved-adapter picker lists checkpoints and loads one for generate. Dataset, last-eval, serve-metrics, and firing-history panels sit around the chambers.
+- The workshop UI fires the same prompt at both chambers, streams tokens as they arrive, and shows the decode settings plus live distinct-1 and repetition for each completion. A saved-adapter picker lists checkpoints and loads one for generate. An active-run panel summarizes data, train settings, last eval, and serve status for that adapter. Dataset, last-eval, serve-metrics, and firing-history panels sit around the chambers.
 
 Details: [docs/design.md](docs/design.md).
 
