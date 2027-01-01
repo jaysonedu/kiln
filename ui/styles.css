@@ -76,6 +76,10 @@ h1 {
   font-size: 13px;
 }
 
+.run-summary {
+  margin: 0 0 12px;
+}
+
 .inspect {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -83,6 +87,7 @@ h1 {
   margin: 0 0 16px;
 }
 
+.run-summary,
 .inspect article,
 .history {
   background: var(--iron);
@@ -90,12 +95,14 @@ h1 {
   padding: 14px 16px;
 }
 
+.run-summary h2,
 .inspect h2,
 .history h2 {
   margin: 0 0 8px;
   font-size: 18px;
 }
 
+.run-summary p,
 .inspect p,
 .history li {
   margin: 0;

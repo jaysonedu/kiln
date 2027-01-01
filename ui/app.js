@@ -25,6 +25,7 @@ const outBase = document.getElementById("out-base");
 const outAdapter = document.getElementById("out-adapter");
 const metricsBase = document.getElementById("metrics-base");
 const metricsAdapter = document.getElementById("metrics-adapter");
+const runSummaryText = document.getElementById("run-summary-text");
 const datasetSummary = document.getElementById("dataset-summary");
 const evalSummary = document.getElementById("eval-summary");
 const serveSummary = document.getElementById("serve-summary");
@@ -172,6 +173,27 @@ async function refreshHealth() {
 }
 
 async function refreshInspect() {
+  try {
+    const summary = await (await fetch("/summary")).json();
+    const adapter = summary.adapter || {};
+    const data = summary.data || {};
+    const train = summary.train || {};
+    const settings = train.settings || {};
+    const evalSnap = summary.eval || {};
+    const serve = summary.serve || {};
+    const trainBits = train.settings
+      ? `rank ${settings.lora_rank} · alpha ${settings.lora_alpha} · lr ${settings.learning_rate} · steps ${settings.max_steps}`
+      : "no train summary beside the active adapter";
+    const evalBits = summary.eval
+      ? `adapter loss ${evalSnap.adapter_val_loss} · delta ${evalSnap.delta_val_loss}`
+      : "no eval snapshot";
+    runSummaryText.textContent =
+      `${adapter.path || "no adapter"} · ${adapter.loaded ? "loaded" : "not loaded"} · ` +
+      `${data.count} examples · ${trainBits} · ${evalBits} · ` +
+      `serve ${serve.status || "unknown"} · ${serve.generate_calls ?? 0} generate calls`;
+  } catch (error) {
+    runSummaryText.textContent = "Run summary unavailable.";
+  }
   try {
     const dataset = await (await fetch("/dataset")).json();
     datasetSummary.textContent =
